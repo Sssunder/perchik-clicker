@@ -1,0 +1,293 @@
+{
+  "photos": [
+    {
+      "f": "assets/photos/perchik_hero.jpg",
+      "t": "Перчик на посту",
+      "pose": "awake",
+      "th": 0,
+      "kb": 36.9
+    },
+    {
+      "f": "assets/photos/perchik_sad.jpg",
+      "t": "Фирменная грустная мина",
+      "pose": "awake",
+      "th": 0,
+      "kb": 33.4
+    },
+    {
+      "f": "assets/photos/perchik_star_sleep.jpg",
+      "t": "Сон звёздочкой",
+      "pose": "sleep",
+      "th": 0,
+      "kb": 34.5
+    },
+    {
+      "f": "assets/photos/perchik_profile.jpg",
+      "t": "Задумчивый взгляд",
+      "pose": "awake",
+      "th": 150,
+      "kb": 27.7
+    },
+    {
+      "f": "assets/photos/perchik_chin.jpg",
+      "t": "Почеши подбородок",
+      "pose": "awake",
+      "th": 450,
+      "kb": 38.2
+    },
+    {
+      "f": "assets/photos/perchik_window_sun.jpg",
+      "t": "Дрёма на подоконнике",
+      "pose": "sleep",
+      "th": 1000,
+      "kb": 58.4
+    },
+    {
+      "f": "assets/photos/perchik_highfive.jpg",
+      "t": "Дай пять, Перча!",
+      "pose": "awake",
+      "th": 2000,
+      "kb": 58.4
+    },
+    {
+      "f": "assets/photos/perchik_octopus.jpg",
+      "t": "Друг-осьминог",
+      "pose": "awake",
+      "th": 3800,
+      "kb": 74.4
+    },
+    {
+      "f": "assets/photos/perchik_belly.jpg",
+      "t": "Пузико к поглаживаниям",
+      "pose": "sleep",
+      "th": 6500,
+      "kb": 49.6
+    },
+    {
+      "f": "assets/photos/perchik_blanket.jpg",
+      "t": "Засада под одеялом",
+      "pose": "awake",
+      "th": 11000,
+      "kb": 26.8
+    },
+    {
+      "f": "assets/photos/perchik_purple.jpg",
+      "t": "На фиолетовом троне",
+      "pose": "awake",
+      "th": 18000,
+      "kb": 36.0
+    },
+    {
+      "f": "assets/photos/perchik_bite.jpg",
+      "t": "Охота на руку",
+      "pose": "awake",
+      "th": 28000,
+      "kb": 54.2
+    },
+    {
+      "f": "assets/photos/perchik_shelf.jpg",
+      "t": "Инспектор верхней полки",
+      "pose": "awake",
+      "th": 42000,
+      "kb": 35.7
+    },
+    {
+      "f": "assets/photos/perchik_carpet.jpg",
+      "t": "Король ковра",
+      "pose": "awake",
+      "th": 62000,
+      "kb": 51.5
+    },
+    {
+      "f": "assets/photos/perchik_spots.jpg",
+      "t": "Пятнистый бочок",
+      "pose": "sleep",
+      "th": 90000,
+      "kb": 83.6
+    },
+    {
+      "f": "assets/photos/perchik_mat.jpg",
+      "t": "Хранитель прихожей",
+      "pose": "awake",
+      "th": 130000,
+      "kb": 31.5
+    },
+    {
+      "f": "assets/photos/perchik_hug_toy.jpg",
+      "t": "В обнимку с плюшем",
+      "pose": "awake",
+      "th": 185000,
+      "kb": 38.0
+    },
+    {
+      "f": "assets/photos/perchik_stretch.jpg",
+      "t": "Утренняя потягушка",
+      "pose": "sleep",
+      "th": 260000,
+      "kb": 102.9
+    },
+    {
+      "f": "assets/photos/perchik_fluffy.jpg",
+      "t": "В пушистом облаке",
+      "pose": "sleep",
+      "th": 360000,
+      "kb": 63.5
+    },
+    {
+      "f": "assets/photos/perchik_royal_nap.jpg",
+      "t": "Царский сон",
+      "pose": "sleep",
+      "th": 500000,
+      "kb": 42.7
+    },
+    {
+      "f": "assets/photos/perchik_gentle_bite.jpg",
+      "t": "Нежный кусь",
+      "pose": "awake",
+      "th": 700000,
+      "kb": 59.3
+    },
+    {
+      "f": "assets/photos/perchik_hands.jpg",
+      "t": "Надёжные ручки",
+      "pose": "awake",
+      "th": 980000,
+      "kb": 48.2
+    },
+    {
+      "f": "assets/photos/perchik_plush_club.jpg",
+      "t": "Клуб мягких игрушек",
+      "pose": "sleep",
+      "th": 1350000,
+      "kb": 48.4
+    },
+    {
+      "f": "assets/photos/perchik_yoga.jpg",
+      "t": "Мастер-класс по йоге",
+      "pose": "sleep",
+      "th": 1850000,
+      "kb": 74.6
+    },
+    {
+      "f": "assets/photos/perchik_sausage.jpg",
+      "t": "Кот-батон во весь рост",
+      "pose": "sleep",
+      "th": 2500000,
+      "kb": 73.8
+    },
+    {
+      "f": "assets/photos/perchik_sofa.jpg",
+      "t": "Акробат на диване",
+      "pose": "sleep",
+      "th": 3400000,
+      "kb": 33.5
+    },
+    {
+      "f": "assets/photos/perchik_stretch2.jpg",
+      "t": "Длинная потягушка",
+      "pose": "sleep",
+      "th": 4600000,
+      "kb": 109.4
+    },
+    {
+      "f": "assets/photos/perchik_chill.jpg",
+      "t": "Вечерний чилл вдвоём",
+      "pose": "awake",
+      "th": 6200000,
+      "kb": 49.4
+    },
+    {
+      "f": "assets/photos/perchik_lookout.jpg",
+      "t": "Дозор у окна",
+      "pose": "awake",
+      "th": 8400000,
+      "kb": 39.2
+    },
+    {
+      "f": "assets/photos/perchik_pajamas.jpg",
+      "t": "Команда в деле",
+      "pose": "awake",
+      "th": 11500000,
+      "kb": 51.7
+    },
+    {
+      "f": "assets/photos/perchik_besties.jpg",
+      "t": "Лучшие друзья",
+      "pose": "awake",
+      "th": 15500000,
+      "kb": 33.7
+    },
+    {
+      "f": "assets/photos/perchik_kicked_back.jpg",
+      "t": "Отдых после тыгыдыка",
+      "pose": "sleep",
+      "th": 21000000,
+      "kb": 27.3
+    }
+  ],
+  "secrets": [
+    {
+      "v": "assets/secrets/secret_1.mp4",
+      "p": "assets/secrets/secret_1.jpg",
+      "t": "Марафет на пушистике",
+      "s": "Перчик наводит чистоту на любимой лежанке",
+      "kb": 2241.5
+    },
+    {
+      "v": "assets/secrets/secret_2.mp4",
+      "p": "assets/secrets/secret_2.jpg",
+      "t": "Пузико-терапия",
+      "s": "Самый главный тест на доверие: чешем пузо!",
+      "kb": 2504.7
+    },
+    {
+      "v": "assets/secrets/secret_3.mp4",
+      "p": "assets/secrets/secret_3.jpg",
+      "t": "Охотник на красный шарик",
+      "s": "Режим хищника активирован на максимум",
+      "kb": 1666.0
+    },
+    {
+      "v": "assets/secrets/secret_4.mp4",
+      "p": "assets/secrets/secret_4.jpg",
+      "t": "Битва с валиком",
+      "s": "Четыре лапы и зубы против чёрного врага",
+      "kb": 2600.8
+    },
+    {
+      "v": "assets/secrets/secret_5.mp4",
+      "p": "assets/secrets/secret_5.jpg",
+      "t": "Разговор на фиолетовом троне",
+      "s": "Перченидзе объясняет, почему миска пустая",
+      "kb": 1509.8
+    },
+    {
+      "v": "assets/secrets/secret_6.mp4",
+      "p": "assets/secrets/secret_6.jpg",
+      "t": "Где мои кексики?!",
+      "s": "Фирменная грустная мина и мяу на кухне",
+      "kb": 1526.5
+    },
+    {
+      "v": "assets/secrets/secret_7.mp4",
+      "p": "assets/secrets/secret_7.jpg",
+      "t": "Секретное эскимо",
+      "s": "Глаза по пять копеек и розовый язычок!",
+      "kb": 1647.2
+    },
+    {
+      "v": "assets/secrets/secret_8.mp4",
+      "p": "assets/secrets/secret_8.jpg",
+      "t": "Барбершоп от Перчика",
+      "s": "Тщательная укладка причёски Матвею",
+      "kb": 1914.7
+    },
+    {
+      "v": "assets/secrets/secret_9.mp4",
+      "p": "assets/secrets/secret_9.jpg",
+      "t": "Главный подарок — вместе 🎂",
+      "s": "С Днём Рождения, Матвей! Перча всегда рядом ❤️",
+      "kb": 1151.6
+    }
+  ]
+}

@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Перчик Кликер — подарок Матвею на День Рождения 🎂🐾</title>
+  <meta name="description" content="Праздничный кликер про разговорчивого кота Перчика (Перчинку, Перченидзе) и его легендарную грустную мину. Подарок Матвею на День Рождения!">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Перчик Кликер — С Днём Рождения, Матвей! 🎂">
+  <meta property="og:description" content="Гладь Перчика, жми грустную мину, лови красную точку и открой все 9 секретных видео!">
+  <meta property="og:image" content="assets/og-perchik.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Rubik:wght@600;700;800&display=swap" rel="stylesheet">
+  <script>
+    if (new URLSearchParams(location.search).has("popup")) {
+      document.documentElement.classList.add("popup");
+    }
+  </script>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="overflow-x-hidden">
+  <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+
+  <div class="app" id="appRoot">
+    <header class="topbar">
+      <div class="brand-group">
+        <button class="brand" id="brandBtn" type="button" title="Открыть поздравление и профиль">
+          <img class="brand-ava" src="assets/favicon.png" alt="Перчик" width="28" height="28">
+          <span class="brand-title">Перчик</span>
+        </button>
+        <button class="player-chip" id="playerChip" type="button" title="Профиль и Зал славы">
+          <span id="playerAvatar">🐱</span>
+          <span id="playerName">Гость</span>
+          <span class="bday-crown" id="bdayCrown" hidden>👑</span>
+        </button>
+      </div>
+
+      <div class="top-score-pill" id="topScoreWrap" aria-live="polite" title="Текущие лапки">
+        <span>🐾</span>
+        <span id="topScore">0</span>
+      </div>
+
+      <nav class="toolbar" aria-label="Меню">
+        <button class="tbtn tbtn-bday" id="bdayBtn" type="button" aria-label="Открытка на День Рождения Матвея" title="Открытка на День Рождения Матвея">🎂</button>
+        <button class="tbtn" id="guideBtn" type="button" aria-label="Мини-гайд: как играть" title="Мини-гайд: как играть (G)">❓</button>
+        <button class="tbtn" id="albumBtn" type="button" aria-label="Альбом фото Перчика" title="Альбом фото Перчика">🖼️</button>
+        <button class="tbtn" id="secretBtn" type="button" aria-label="Тайный видео-альбом 9 жизней" title="Тайный видео-альбом (9 жизней)">🎬</button>
+        <button class="tbtn" id="boardBtn" type="button" aria-label="Зал славы и игроки" title="Зал славы и игроки">🏆</button>
+        <button class="tbtn" id="pinBtn" type="button" aria-label="Мини-окошко поверх окон" aria-pressed="false" title="Мини-окошко поверх окон">📌</button>
+        <button class="tbtn" id="soundBtn" type="button" aria-label="Переключить звук" title="Включить/выключить звук">🔊</button>
+        <button class="tbtn" id="themeBtn" type="button" aria-label="Сменить тему оформления" title="Сменить тему (светлая / тёмная)">🌓</button>
+        <button class="tbtn popup-only" id="closePopupBtn" type="button" aria-label="Закрыть окошко" title="Закрыть окошко">✕</button>
+      </nav>
+    </header>
+
+    <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+    <section class="birthday-strip" id="birthdayStrip" aria-label="Праздничная открытка">
+      <div class="bday-strip-text">
+        <span class="bday-tag">🎂 С Днём Рождения, Матвей!</span>
+        <span id="bdayStripSub">Перчик (Перченидзе) уже ждёт твоих поглаживаний и вкусняшек.</span>
+      </div>
+      <div class="bday-strip-actions">
+        <button class="btn-mini btn-bday-pop" id="openPartyBtn" type="button">🎁 Торт и подарки <span id="giftsCountBadge">0/5</span></button>
+        <button class="btn-mini" id="saluteBtn" type="button">🎉 Салют!</button>
+        <button class="btn-mini" id="openGuideFromStrip" type="button">❓ Как играть</button>
+      </div>
+    </section>
+
+    <main class="workspace">
+      <!-- LEFT COLUMN: HERO STAGE & PROGRESS -->
+      <div class="hero-col">
+        <section class="card stage" id="stage" aria-label="Сцена Перчика">
+          <div class="stage-meta">
+            <span class="chip chip-mood" id="moodChip">👀 Наблюдает</span>
+            <span class="chip chip-pose" id="poseChip">Поза: авто 🔀</span>
+            <button class="chip chip-wardrobe" id="wardrobeBtn" type="button" title="Нарядить Перчика и выбрать комнату">👒 Образ</button>
+            <button class="chip chip-talk" id="talkBtn" type="button" title="Поболтать с Перчиком — интерактивные сценки (T)">💬 Поболтать <span id="talkCountBadge">0/12</span></button>
+            <span class="chip chip-buff" id="buffChip" hidden>⚡ Бафф</span>
+          </div>
+
+          <div class="stage-live-hud" id="stageLiveHud">
+            <div class="slh-top">
+              <span class="slh-score"><strong class="mono-num" id="hudScore">0</strong> <span id="hudUnit">лапок</span></span>
+              <span class="slh-rates"><span id="hudClick">+1 / клик</span> · <span id="hudCps">+0 / сек</span></span>
+            </div>
+            <div class="slh-sub">
+              <span id="hudLevel">Ур. 1 · Сонный котёнок</span>
+              <span class="mono-num" id="hudPhotoNext">📸 150</span>
+            </div>
+            <div class="bar-track slh-bar"><div class="bar-fill pepper" id="hudPhotoBar"></div></div>
+          </div>
+
+          <div class="speech-bubble" id="speechBubble" aria-live="polite">
+            Мяу! Погладь Перчика или нажми Пробел — у меня тут целая речь готова!
+          </div>
+
+          <div class="whim-card" id="whimCard" aria-live="polite">
+            <div class="whim-head">
+              <span class="whim-title" id="whimTitle">🎯 Прихоть Перчика</span>
+              <span class="whim-meta">
+                <span class="whim-streak" id="whimStreak">Стрик ×0</span>
+                <span class="whim-timer mono-num" id="whimTimer">25с</span>
+              </span>
+            </div>
+            <div class="whim-progress-row">
+              <div class="bar-track"><div class="bar-fill sage" id="whimBar"></div></div>
+              <span class="whim-reward mono-num" id="whimReward">+50 🐾</span>
+            </div>
+          </div>
+
+          <div class="cat-arena room-cozy" id="catArena">
+            <div class="corner-props" id="cornerProps" aria-label="Уютный уголок Перчика"></div>
+            <div class="cat-wrap" id="catWrap" role="button" tabindex="0" aria-label="Погладить Перчика">
+              <div class="cat-acc-layer" id="catAccLayer" aria-hidden="true"></div>
+              <img id="catImg" src="assets/photos/perchik_hero.jpg" alt="Кот Перчик" draggable="false">
+              <button class="pet-spot" id="petSpot" type="button" hidden aria-label="Почесать нужную зону Перчика"></button>
+              <div class="hold-meter" id="holdMeter" hidden>
+                <span id="holdLabel">😻 Зажми и мурлычь...</span>
+                <div class="bar-track"><div class="bar-fill pepper" id="holdBar"></div></div>
+              </div>
+            </div>
+
+            <button class="golden-spawn" id="goldenBtn" type="button" hidden aria-label="Поймать золотую вкусняшку">
+              <span class="golden-ico" id="goldenIco">🍦</span>
+              <span class="golden-ring"></span>
+            </button>
+
+            <button class="laser-dot" id="laserDot" type="button" hidden aria-label="Поймать красную точку"></button>
+            <div class="snack-field" id="snackField" hidden aria-label="Поле вкусняшек"></div>
+            <div class="fx-layer" id="fxLayer" aria-hidden="true"></div>
+          </div>
+
+          <div class="minigame-hud" id="minigameHud" aria-live="polite" hidden>
+            <span id="minigameStatus">🔴 Лови точку! Серия: 0</span>
+            <span id="minigameTimer">12.0 с</span>
+          </div>
+
+          <div class="ability-row">
+            <button class="ability-btn sad-btn" id="sadBtn" type="button" title="Перчик строит жалобную мордочку и выпрашивает лапки (S)">
+              <span class="ab-fill" id="sadFill"></span>
+              <span class="ab-content">🥺 Грустная мина <small id="sadTimer">Готово!</small></span>
+            </button>
+            <button class="ability-btn dot-btn" id="dotBtn" type="button" title="Аркада: лови красную лазерную точку на сцене (D)">
+              <span class="ab-fill" id="dotFill"></span>
+              <span class="ab-content">🔴 Поймать точку <small id="dotTimer">Готово!</small></span>
+            </button>
+            <button class="ability-btn snack-btn" id="snackBtn" type="button" title="Кухонный дозор: лови кексы и эскимо, избегай тапка! (F)">
+              <span class="ab-fill" id="snackFill"></span>
+              <span class="ab-content">🧁 Кухонный дозор <small id="snackTimer">Готово!</small></span>
+            </button>
+          </div>
+
+          <div class="zoomies-box" id="zoomiesBox">
+            <div class="zoomies-head">
+              <span id="energyStatus">⚡ Тыгыдык · заряд 0%</span>
+              <span class="combo-pill" id="comboPill" hidden>🔥 2 подряд</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill amber" id="energyBar"></div></div>
+          </div>
+
+          <div class="ctrl-hint" id="ctrlHint">
+            Пробел / клик — гладить · S — мина · D — точка · F — дозор · T — поболтать · 1-4 — вкладки
+          </div>
+        </section>
+
+        <section class="card progress-card" aria-label="Статистика и прогресс">
+          <div class="score-row">
+            <div>
+              <div class="score-main"><span id="score">0</span> <span class="score-unit" id="scoreUnit">лапок</span></div>
+              <div class="score-sub">
+                <span id="clickPowerPill">+1 / клик</span>
+                <span>·</span>
+                <span id="cpsPill">+0 / сек</span>
+                <span>·</span>
+                <span id="totalMultPill">бонус ×1</span>
+              </div>
+            </div>
+            <button class="pill-action" id="poseQuickBtn" type="button" title="Случайная или выбранная поза Перчика">🖼️ Фото <span id="albumQuickCount">3/32</span></button>
+          </div>
+
+          <div class="level-box">
+            <div class="level-head">
+              <span id="levelTitle">Ур. 1 · Сонный котёнок</span>
+              <span class="mono-num" id="levelNums">0 / 100</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill pepper" id="levelBar"></div></div>
+          </div>
+
+          <button class="photo-goal-btn" id="photoGoalBtn" type="button">
+            📸 Альбом Перчика (32 фото)
+          </button>
+
+          <div class="purr-row">
+            <div class="purr-head">
+              <span>😻 Мурлыкометр (ачивки)</span>
+              <span class="mono-num" id="purrBonusLabel">+0% к доходу</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill sage" id="purrBar"></div></div>
+          </div>
+
+          <div class="prestige-strip">
+            <div class="prestige-head">
+              <span id="livesLabel">👑 Жизнь 0/9</span>
+              <span class="mono-num" id="prestigeNums">0 / 16 000</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill gold" id="prestigeBar"></div></div>
+            <button class="prestige-btn" id="prestigeBtn" type="button" disabled>
+              🔒 Накопи 16 000 за забег → Секретное видео №1
+            </button>
+          </div>
+        </section>
+
+        <section class="card snack-res-card" id="snackResultCard" aria-live="polite" hidden>
+          <div class="dlg-head">
+            <span class="dlg-tag">🧁 Итоги Кухонного дозора</span>
+            <button class="modal-close" id="snackResClose" type="button" aria-label="Скрыть итоги">✕</button>
+          </div>
+          <div class="dlg-prompt" id="snackResBody"></div>
+        </section>
+
+        <section class="card dialogue-card" id="dialogueCard" aria-live="polite" hidden>
+          <div class="dlg-head">
+            <span class="dlg-tag" id="dlgTag">🎂 Сценка</span>
+            <button class="modal-close" id="dlgCloseBtn" type="button" aria-label="Свернуть диалог">✕</button>
+          </div>
+          <p class="dlg-prompt" id="dlgPrompt"></p>
+          <div class="dlg-opts" id="dlgOpts"></div>
+          <div class="dlg-result" id="dlgResult" hidden></div>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN: TABBED CONTROL DECK -->
+      <section class="card deck-col" aria-label="Улучшения и коллекция">
+        <div class="deck-tabs" role="tablist">
+          <button class="dtab active" data-tab="buildings" role="tab" aria-selected="true" type="button">
+            🏠 Помощники
+          </button>
+          <button class="dtab" data-tab="upgrades" role="tab" aria-selected="false" type="button">
+            ⚡ Апгрейды <span class="tab-badge" id="upgAvailBadge" hidden>0</span>
+          </button>
+          <button class="dtab" data-tab="achievements" role="tab" aria-selected="false" type="button">
+            🏆 Ачивки <span class="tab-sub" id="achTabCount">0/26</span>
+          </button>
+          <button class="dtab" data-tab="prestige" role="tab" aria-selected="false" type="button">
+            👑 9 Жизней
+          </button>
+        </div>
+
+        <!-- TAB 1: BUILDINGS -->
+        <div class="tab-pane active" id="pane-buildings">
+          <div class="pane-toolbar">
+            <span class="pane-title">Прислуга для Перчика</span>
+            <div class="qty-switch" role="group" aria-label="Количество покупки">
+              <button class="qty-btn active" data-qty="1" type="button">×1</button>
+              <button class="qty-btn" data-qty="10" type="button">×10</button>
+              <button class="qty-btn" data-qty="max" type="button">МАКС</button>
+            </div>
+          </div>
+          <div class="list-stack" id="buildingsList"></div>
+        </div>
+
+        <!-- TAB 2: UPGRADES -->
+        <div class="tab-pane" id="pane-upgrades" hidden>
+          <div class="pane-toolbar">
+            <span class="pane-title">Усиления и синергии</span>
+            <span class="pane-sub" id="upgSummary">Куплено 0/24</span>
+          </div>
+          <div class="list-stack" id="upgradesList"></div>
+        </div>
+
+        <!-- TAB 3: ACHIEVEMENTS -->
+        <div class="tab-pane" id="pane-achievements" hidden>
+          <div class="pane-toolbar">
+            <span class="pane-title">Мурлыкометр: +3% за каждую ачивку</span>
+            <span class="pane-sub" id="achSummary">0/26</span>
+          </div>
+          <div class="stats-mini-grid" id="statsGrid"></div>
+          <div class="ach-grid" id="achList"></div>
+        </div>
+
+        <!-- TAB 4: PRESTIGE & SECRETS & SAVE -->
+        <div class="tab-pane" id="pane-prestige" hidden>
+          <div class="prestige-hero-box">
+            <div class="ph-title">👑 Путь Девяти Жизней Перченидзе</div>
+            <p class="ph-desc">
+              Каждая новая жизнь сбрасывает лапки и помощников текущего забега, но навсегда открывает <strong>постоянный перк</strong>, даёт <strong>+35% к силе</strong> и разблокирует <strong>эксклюзивное видео в Тайном альбоме 🎬</strong>.
+            </p>
+            <div class="ph-actions">
+              <button class="btn-primary" id="openSecretFromTab" type="button">🎬 Открыть Тайный альбом</button>
+              <button class="btn-gold" id="prestigeTabBtn" type="button" disabled>👑 Новая жизнь</button>
+            </div>
+          </div>
+
+          <div class="pane-subtitle">Перки 9 жизней</div>
+          <div class="list-stack" id="perksList"></div>
+
+          <div class="save-box">
+            <div class="pane-subtitle">💾 Перенос сохранения и открытка</div>
+            <p class="save-note">Можно сохранить код прогресса или скинуть свой результат друзьям!</p>
+            <div class="save-actions">
+              <button class="btn-outline" id="copySaveBtn" type="button">📋 Код сохранения</button>
+              <button class="btn-outline" id="loadSaveBtn" type="button">📥 Ввести код</button>
+              <button class="btn-outline" id="shareCardBtn" type="button">🎂 Скопировать итог</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <span>Подарок Матвею на День Рождения 🎂</span>
+      <span>·</span>
+      <span>Прогресс сохраняется в браузере</span>
+      <span>·</span>
+      <button class="link-btn" id="footerGuideBtn" type="button">Мини-гайд</button>
+    </footer>
+  </div>
+
+  <!-- MODAL 1: WELCOME / LOGIN / BIRTHDAY ENTRY -->
+  <div class="modal-backdrop" id="welcomeOverlay" hidden>
+    <div class="modal-card welcome-card" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+      <div class="welcome-hero">
+        <img src="assets/photos/perchik_hero.jpg" alt="Перчик поздравляет" class="welcome-cat">
+        <div>
+          <span class="bday-pill">🎂 Подарок на День Рождения</span>
+          <h1 id="welcomeTitle">С Днём Рождения, Матвей!</h1>
+          <p class="welcome-sub">
+            Это именной кликер про твоего кота <strong>Перчика</strong> (он же Перчинка, Перченидзе и Перча). Гладь кота, жми на грустную мину и открой 9 секретных видео!
+          </p>
+        </div>
+      </div>
+
+      <div class="welcome-guide-mini">
+        <div class="wg-item"><span>🐾</span><div><strong>Кликай по Перчику</strong> — он болтает, заряжает <em>Тыгыдык</em> и открывает 32 фото.</div></div>
+        <div class="wg-item"><span>🥺</span><div><strong>Грустная мина и 🔴 Точка</strong> — активные способности с бонусами лапок и баффами.</div></div>
+        <div class="wg-item"><span>🎬</span><div><strong>9 Жизней</strong> — перерождайся, качай перки и открывай тайный видео-альбом!</div></div>
+      </div>
+
+      <div class="welcome-auth">
+        <button class="btn-bday-hero" id="quickMatveyBtn" type="button">
+          🎂 Я Матвей — забрать подарок и играть!
+        </button>
+
+        <div class="divider-label"><span>или войди под своим именем (для друзей и родных)</span></div>
+
+        <form id="welcomeForm" class="auth-form">
+          <div class="form-row">
+            <label class="field">
+              <span>Имя</span>
+              <input id="wNameInput" type="text" maxlength="32" placeholder="Например, Саша или Матвей" required>
+            </label>
+            <label class="field">
+              <span>Пароль / ПИН (по желанию)</span>
+              <input id="wPinInput" type="password" maxlength="20" placeholder="Чтобы защитить профиль">
+            </label>
+          </div>
+          <div class="avatar-picker" id="wAvatarPicker"></div>
+          <div class="form-error" id="wError" hidden></div>
+          <div class="form-actions">
+            <button class="btn-primary" type="submit">Войти / Создать профиль</button>
+          </div>
+        </form>
+
+        <div id="existingProfilesBox" hidden>
+          <div class="divider-label"><span>Уже играли на этом устройстве</span></div>
+          <div class="profile-chips" id="welcomeProfileChips"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: MINI-GUIDE -->
+  <div class="modal-backdrop" id="guideOverlay" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-label="Мини-гайд по игре">
+      <div class="modal-head">
+        <h2>❓ Мини-гайд: как стать легендой Перчика</h2>
+        <button class="modal-close" data-close="guideOverlay" type="button" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="guide-grid">
+        <div class="guide-step">
+          <div class="gs-num">1</div>
+          <div><strong>Гладь и слушай:</strong> тапай по Перчику или жми <kbd>Пробел</kbd>. Быстрые клики держат комбо и заряжают <strong>⚡ Тыгыдык</strong>!</div>
+        </div>
+        <div class="guide-step">
+          <div class="gs-num">2</div>
+          <div><strong>🥺 Грустная мина (<kbd>S</kbd>):</strong> фирменный взгляд «меня неделю не кормили» выбивает мгновенный бонус лапок!</div>
+        </div>
+        <div class="guide-step">
+          <div class="gs-num">3</div>
+          <div><strong>🔴 Поймай точку (<kbd>D</kbd>):</strong> 12 секунд охоты на лазерную точку — набивай серию попаданий!</div>
+        </div>
+        <div class="guide-step">
+          <div class="gs-num">4</div>
+          <div><strong>🍦 Золотая вкусняшка:</strong> иногда появляется прямо на сцене — хватай быстро, даёт <strong>×7 пассив</strong>, <strong>×77 клик</strong> или скидку!</div>
+        </div>
+        <div class="guide-step">
+          <div class="gs-num">5</div>
+          <div><strong>🏠 Помощники + ⚡ Апгрейды:</strong> копи пассивный доход (кнопка ×1 / ×10 / МАКС) и усиливай его апгрейдами и ачивками.</div>
+        </div>
+        <div class="guide-step">
+          <div class="gs-num">6</div>
+          <div><strong>👑 9 Жизней и 🎬 Тайный альбом:</strong> в каждой новой жизни открывается постоянный перк и новое редкое видео Перчика!</div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn-primary" data-close="guideOverlay" type="button">Понятно, погнали гладить! 🐾</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: BIRTHDAY CARD, CAKE & 5 GIFTS -->
+  <div class="modal-backdrop" id="birthdayOverlay" hidden>
+    <div class="modal-card modal-wide bday-modal" role="dialog" aria-modal="true" aria-label="Праздничный торт, подарки и открытка">
+      <div class="modal-head">
+        <h2>🎂 С Днём Рождения, Матвей!</h2>
+        <button class="modal-close" data-close="birthdayOverlay" type="button" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="bday-card-body">
+        <img src="assets/photos/perchik_besties.jpg" alt="Матвей и Перчик" class="bday-photo">
+        <div class="bday-letter">
+          <p><strong>Матвей, с днюхой! 🎉</strong></p>
+          <p>
+            Пусть у тебя всегда будет такое же отличное настроение, крутые игры, верные друзья и море поводов улыбаться — прямо как когда Перчик (Перчинка, Перченидзе, Перча) строит свою смешную грустную мину или требует очередную порцию внимания и эскимо.
+          </p>
+          <p>
+            Задувай свечи на торте для бонуса <strong>×4</strong> и распакуй все <strong>5 коробок от Перчика</strong> по мере игры!
+          </p>
+          <div class="bday-sign">— Твой брат и Перченидзе 🐾❤️</div>
+        </div>
+      </div>
+
+      <div class="cake-stage" id="cakeStage">
+        <div class="cake-info">
+          <div class="cake-title">🕯️ Праздничный торт (свечи с кексиками)</div>
+          <div class="cake-sub" id="cakeStatus">Нажми на огонёк каждой свечи или «Задуть свечи», чтобы получить бафф ×4 на 25с!</div>
+        </div>
+        <div class="cake-interactive">
+          <div class="cake-candles" id="cakeCandles" aria-label="Свечи на торте">
+            <button class="candle-btn is-lit" data-candle="0" type="button" aria-label="Свеча 1"><span class="flame">🔥</span><span class="stick">🕯️</span></button>
+            <button class="candle-btn is-lit" data-candle="1" type="button" aria-label="Свеча 2"><span class="flame">🔥</span><span class="stick">🕯️</span></button>
+            <button class="candle-btn is-lit" data-candle="2" type="button" aria-label="Свеча 3"><span class="flame">🔥</span><span class="stick">🕯️</span></button>
+          </div>
+          <button class="btn-bday-pop" id="blowAllBtn" type="button">💨 Задуть все свечи!</button>
+        </div>
+      </div>
+
+      <div class="gifts-section">
+        <div class="pane-toolbar">
+          <span class="pane-title" id="giftsTrackTitle">🎁 Подарки от Перчика (0/5)</span>
+          <span class="pane-sub" id="giftsBonusLabel">Бонус: +0% к доходу</span>
+        </div>
+        <div class="gifts-grid" id="giftsGrid"></div>
+      </div>
+
+      <div class="cert-card" id="ownerCert" hidden>
+        <div class="cert-stamp">🐾</div>
+        <div>
+          <div class="cert-kicker">ОФИЦИАЛЬНОЕ ПОЗДРАВЛЕНИЕ</div>
+          <div class="cert-title" id="certHolderTitle">Именной сертификат лучшего друга Перчика</div>
+          <div class="cert-sub" id="certSubText">Выдан с любовью в День Рождения · Все 5 подарков распакованы!</div>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button class="btn-bday-pop" id="modalSaluteBtn" type="button">🎉 Запустить салют!</button>
+        <button class="btn-primary" data-close="birthdayOverlay" type="button">Вернуться к Перчику</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: PUBLIC PHOTO ALBUM -->
+  <div class="modal-backdrop" id="albumOverlay" hidden>
+    <div class="modal-card modal-wide" role="dialog" aria-modal="true" aria-label="Альбом фото Перчика">
+      <div class="modal-head">
+        <h2>🖼️ Альбом Перчика <span class="badge-count" id="albumCount">0/32</span></h2>
+        <button class="modal-close" data-close="albumOverlay" type="button" aria-label="Закрыть">✕</button>
+      </div>
+      <p class="modal-sub" id="albumProgressNote"></p>
+      <div class="album-actions-bar">
+        <button class="btn-outline" id="albumAutoBtn" type="button">🔀 Авто-смена поз</button>
+      </div>
+      <div class="album-grid" id="albumGrid"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 5: SECRET 9-LIVES VIDEO ALBUM -->
+  <div class="modal-backdrop" id="secretOverlay" hidden>
+    <div class="modal-card modal-wide" role="dialog" aria-modal="true" aria-label="Тайный альбом 9 жизней">
+      <div class="modal-head">
+        <h2>🎬 Тайный видео-альбом <span class="badge-count" id="secretCount">0/9</span></h2>
+        <button class="modal-close" data-close="secretOverlay" type="button" aria-label="Закрыть">✕</button>
+      </div>
+      <p class="modal-sub" id="secretHowNote">
+        Открой все 9 жизней Престижа — каждая разблокирует эксклюзивную видео-выжимку с Перчиком!
+      </p>
+      <div class="secret-grid" id="secretGrid"></div>
+      <div class="modal-foot">
+        <button class="btn-gold" id="secretToPrestigeBtn" type="button">👑 К перерождению</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 6: SECRET VIDEO PLAYER VIEW -->
+  <div class="modal-backdrop modal-dark-scrim" id="secretView" hidden>
+    <div class="secret-view-card" role="dialog" aria-modal="true" aria-label="Просмотр секретного видео">
+      <video id="secretVideo" playsinline controls loop preload="metadata"></video>
+      <div class="sv-meta">
+        <h3 id="secretViewTitle"></h3>
+        <p id="secretViewSub"></p>
+      </div>
+      <div class="sv-actions">
+        <button class="btn-primary" id="secretViewClose" type="button">✕ Закрыть видео</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 7: LEADERBOARD / PROFILES -->
+  <div class="modal-backdrop" id="boardOverlay" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-label="Зал славы и игроки">
+      <div class="modal-head">
+        <h2>🏆 Зал славы и игроки <span class="badge-count" id="boardCount">0</span></h2>
+        <button class="modal-close" data-close="boardOverlay" type="button" aria-label="Закрыть">✕</button>
+      </div>
+      <p class="modal-sub">
+        Локальный рейтинг этого устройства. Каждый игрок может зайти под своим именем (и паролем, если поставил). Можно сравнить прогресс по коду!
+      </p>
+      <div class="board-list" id="boardList"></div>
+      <div class="board-new-box">
+        <button class="btn-primary" id="boardSwitchNewBtn" type="button">➕ Добавить / Сменить игрока</button>
+        <button class="btn-outline" id="boardEditMeBtn" type="button">✏️ Изменить мой профиль</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 8: EDIT PROFILE -->
+  <div class="modal-backdrop" id="editProfileOverlay" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-label="Редактировать профиль">
+      <div class="modal-head">
+        <h2>✏️ Настройки профиля</h2>
+        <button class="modal-close" data-close="editProfileOverlay" type="button" aria-label="Закрыть">✕</button>
+      </div>
+      <form id="editProfileForm" class="auth-form">
+        <label class="field">
+          <span>Имя игрока</span>
+          <input id="epName" type="text" maxlength="32" required>
+        </label>
+        <label class="field">
+          <span>Новый пароль / ПИН (оставь пустым, чтобы убрать пароль)</span>
+          <input id="epPin" type="password" maxlength="20" placeholder="Без пароля или новый ПИН">
+        </label>
+        <div class="avatar-picker" id="epAvatarPicker"></div>
+        <div class="modal-foot">
+          <button class="btn-primary" type="submit">Сохранить изменения</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 9: PRESTIGE CONFIRM -->
+  <div class="modal-backdrop" id="prestigeOverlay" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-label="Перерождение в новую жизнь">
+      <div class="modal-head">
+        <h2 id="prestigeModalTitle">👑 Новая жизнь №1 из 9</h2>
+        <button class="modal-close" data-close="prestigeOverlay" type="button" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="prestige-confirm-body">
+        <div class="pc-reward" id="prestigeRewardPreview"></div>
+        <ul class="pc-list">
+          <li>✅ Откроется эксклюзивное видео в <strong>Тайном альбоме 🎬</strong></li>
+          <li>✅ Активируется постоянный перк новой жизни</li>
+          <li>✅ Постоянный бонус вырастет на <strong>+35%</strong> ко всему доходу</li>
+          <li>✅ Останутся: все 32 фото, ачивки, тайный альбом, профиль</li>
+          <li>🔄 Сбросятся только: текущие лапки, постройки и апгрейды забега</li>
+        </ul>
+      </div>
+      <div class="modal-foot">
+        <button class="btn-outline" data-close="prestigeOverlay" type="button">Пока коплю дальше</button>
+        <button class="btn-gold" id="confirmPrestigeBtn" type="button">👑 Переродиться и открыть секрет!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 10: PIN CHECK -->
+  <div class="modal-backdrop" id="pinOverlay" hidden>
+    <div class="modal-card modal-sm" role="dialog" aria-modal="true" aria-label="Ввод пароля профиля">
+      <div class="modal-head">
+        <h2 id="pinPromptTitle">🔒 Вход в профиль</h2>
+        <button class="modal-close" data-close="pinOverlay" type="button" aria-label="Закрыть">✕</button>
+      </div>
+      <form id="pinCheckForm" class="auth-form">
+        <label class="field">
+          <span>Пароль / ПИН</span>
+          <input id="pinCheckInput" type="password" maxlength="20" required autofocus>
+        </label>
+        <div class="form-error" id="pinCheckErr" hidden>Неверный пароль!</div>
+        <div class="modal-foot">
+          <button class="btn-primary" type="submit">Войти</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 11: WARDROBE & ROOM -->
+  <div class="modal-backdrop" id="wardrobeOverlay" hidden>
+    <div class="modal-card modal-wide" role="dialog" aria-modal="true" aria-label="Гардероб и уголок Перчика">
+      <div class="modal-head">
+        <h2>👒 Гардероб и комната Перчика</h2>
+        <button class="modal-close" data-close="wardrobeOverlay" type="button" aria-label="Закрыть">✕</button>
+      </div>
+      <p class="modal-sub">Выбирай аксессуар прямо поверх фото и меняй атмосферу комнаты! Купленные помощники также появляются в уголке вокруг кота.</p>
+      <div class="pane-subtitle">Аксессуары для Перчика</div>
+      <div class="wardrobe-grid" id="accGrid"></div>
+      <div class="pane-subtitle">Фон комнаты</div>
+      <div class="wardrobe-grid" id="roomGrid"></div>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/profiles.js"></script>
+  <script src="js/engine.js"></script>
+</body>
+</html>
