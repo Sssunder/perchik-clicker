@@ -39,3 +39,8 @@
   - `qa_suite.py` → **ALL CHECKS PASSED** (включая Гардероб, Диалоги, Торт + Подарки, Кухонный дозор, Импорт/Престиж/PIN и скрытый `#ctrlHint` на 360px/390px)  
   - `qa_stress_15.py` → **STRESS SUITE (ROUNDS 6–15) ALL PASSED** (52 медиа HTTP 200, SHA-256 tamper rejection, XSS, 9-Lives Престиж 1→9, 320/360/390px, PiP `?popup=1`, 32/32 фото, 3 свечи + 5 подарков)  
   - `capture_round.py` (`round-final`) → **PASS** (`overflow=0px`, `console=0`, `page=0`, `network=0`, `broken_img=0`)
+
+## Финальный прогон после Раундов 7–10 (`pair-log.md`, по запросу на удобство и звуки)
+
+- Закрыты баги: невидимое открытие диалога внизу страницы (перенесён в `#dialogueOverlay`), задувание всех свечей за 1 клик + мгновенный анлок стартовых бонусов, конфетти поверх текста письма (`#confettiCanvas` `z-index: 68`), дубли в шапке/счётчиках и полная простыня из 10 построек на старте (прогрессивный магазин + тизер `.shop-teaser-btn`).
+- Пост-эдит прогон после Раунда 10: `node --check`, `sitecheck`, `sim_economy.js`, `qa_suite.py`, `qa_stress_15.py` и `capture_round.py` (`round-10`) → **ALL PASS (0 ошибок, 0px overflow на 320–1440px)**.

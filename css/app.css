@@ -120,7 +120,7 @@ button:focus-visible, input:focus-visible {
   width: 100%;
   height: 100%;
   pointer-events: none;
-  z-index: 90;
+  z-index: 68;
 }
 
 .app {
@@ -256,11 +256,12 @@ button:focus-visible, input:focus-visible {
   color: var(--pepper);
 }
 
-.tbtn.has-badge::after {
+.tbtn.has-badge::after,
+.pill-action.has-badge::after {
   content: "";
   position: absolute;
-  top: 7px;
-  right: 7px;
+  top: 6px;
+  right: 6px;
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -268,8 +269,19 @@ button:focus-visible, input:focus-visible {
   box-shadow: 0 0 0 2px var(--surface);
 }
 
-.tbtn-bday {
+.tbtn-party {
+  width: auto;
+  padding: 0 9px;
+  gap: 4px;
+  font-size: 13.5px;
+  font-weight: 800;
   background: var(--gold-soft);
+  border: 1.5px solid color-mix(in srgb, var(--gold) 50%, transparent);
+  color: var(--ink);
+}
+
+.pill-action {
+  position: relative;
 }
 
 .popup-only {
@@ -522,43 +534,45 @@ button:focus-visible, input:focus-visible {
 }
 
 .stage-live-hud {
-  padding: 7px 10px;
-  border-radius: 12px;
+  padding: 9px 12px;
+  border-radius: 13px;
   background: var(--surface-alt);
   border: 1px solid var(--line);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
 }
 
-.slh-top, .slh-sub {
+.slh-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
 .slh-score {
-  font-size: 16px;
-  font-weight: 800;
-  color: var(--ink);
+  font-size: clamp(24px, 4.2vw, 32px);
 }
 
-.slh-rates {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pepper);
+.dlg-hero-row {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 12px;
 }
 
-.slh-sub {
-  font-size: 11.5px;
-  color: var(--sub);
-  font-weight: 600;
+.dlg-cat-thumb {
+  width: 76px;
+  height: 76px;
+  border-radius: 14px;
+  object-fit: cover;
+  border: 2px solid var(--gold);
 }
 
-.slh-bar {
-  height: 5px;
+.dlg-story-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
 }
 
 .chip-wardrobe {
@@ -1562,21 +1576,66 @@ button:focus-visible, input:focus-visible {
 }
 
 .modal-card {
+  position: relative;
+  z-index: 75;
   width: min(560px, 100%);
-  max-height: 90vh;
+  max-height: min(88dvh, 840px);
   overflow-y: auto;
   background: var(--surface);
   border: 1.5px solid var(--line-strong);
   border-radius: 20px;
-  padding: 20px;
+  padding: 18px;
   box-shadow: var(--shadow-float);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 .modal-card.modal-wide {
-  width: min(760px, 100%);
+  width: min(780px, 100%);
+}
+
+.bday-modal {
+  max-height: 92dvh;
+  gap: 9px;
+  padding: 14px 18px;
+}
+
+.bday-modal .bday-card-body {
+  grid-template-columns: 104px minmax(0, 1fr);
+}
+
+.bday-modal .cake-stage {
+  margin-top: 6px;
+  padding: 9px 12px;
+}
+
+.bday-modal .gifts-section {
+  margin-top: 6px;
+}
+
+.bday-modal .gift-card {
+  padding: 8px 10px;
+  gap: 3px;
+}
+
+.shop-teaser-btn {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 13px;
+  border: 1.5px dashed var(--line-strong);
+  background: var(--surface-alt);
+  color: var(--sub);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: center;
+  transition: border-color 140ms, color 140ms;
+}
+
+.shop-teaser-btn:hover {
+  border-color: var(--pepper);
+  color: var(--ink);
 }
 
 .modal-card.modal-sm {
@@ -1822,8 +1881,8 @@ kbd {
 /* BIRTHDAY LETTER */
 .bday-card-body {
   display: grid;
-  grid-template-columns: 180px minmax(0, 1fr);
-  gap: 14px;
+  grid-template-columns: 122px minmax(0, 1fr);
+  gap: 12px;
   align-items: center;
 }
 
@@ -1831,15 +1890,16 @@ kbd {
   width: 100%;
   aspect-ratio: 3 / 4;
   object-fit: cover;
-  border-radius: 14px;
+  border-radius: 12px;
   border: 2px solid var(--gold);
 }
 
 .bday-letter {
   display: flex;
   flex-direction: column;
-  gap: 9px;
-  font-size: 14px;
+  gap: 6px;
+  font-size: 13.5px;
+  line-height: 1.42;
 }
 
 .bday-sign {
@@ -2328,6 +2388,11 @@ kbd {
     padding: 0;
     font-size: 16px;
   }
+  .tbtn-party {
+    width: auto;
+    padding: 0 7px;
+    font-size: 12.5px;
+  }
   .brand-title {
     display: none;
   }
@@ -2394,6 +2459,11 @@ kbd {
     width: 30px;
     height: 34px;
     font-size: 15px;
+  }
+  .tbtn-party {
+    width: auto;
+    padding: 0 6px;
+    font-size: 12px;
   }
 }
 

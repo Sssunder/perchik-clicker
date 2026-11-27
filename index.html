@@ -44,12 +44,10 @@
       </div>
 
       <nav class="toolbar" aria-label="Меню">
-        <button class="tbtn tbtn-bday" id="bdayBtn" type="button" aria-label="Открытка на День Рождения Матвея" title="Открытка на День Рождения Матвея">🎂</button>
-        <button class="tbtn" id="guideBtn" type="button" aria-label="Мини-гайд: как играть" title="Мини-гайд: как играть (G)">❓</button>
-        <button class="tbtn" id="albumBtn" type="button" aria-label="Альбом фото Перчика" title="Альбом фото Перчика">🖼️</button>
+        <button class="tbtn tbtn-party" id="openPartyBtn" type="button" aria-label="Торт, 5 подарков и поздравление" title="Торт, 5 подарков и открытка Матвею">🎂 <span id="giftsCountBadge">0/5</span></button>
         <button class="tbtn" id="secretBtn" type="button" aria-label="Тайный видео-альбом 9 жизней" title="Тайный видео-альбом (9 жизней)">🎬</button>
         <button class="tbtn" id="boardBtn" type="button" aria-label="Зал славы и игроки" title="Зал славы и игроки">🏆</button>
-        <button class="tbtn" id="pinBtn" type="button" aria-label="Мини-окошко поверх окон" aria-pressed="false" title="Мини-окошко поверх окон">📌</button>
+        <button class="tbtn" id="guideBtn" type="button" aria-label="Мини-гайд: как играть" title="Мини-гайд: как играть (G)">❓</button>
         <button class="tbtn" id="soundBtn" type="button" aria-label="Переключить звук" title="Включить/выключить звук">🔊</button>
         <button class="tbtn" id="themeBtn" type="button" aria-label="Сменить тему оформления" title="Сменить тему (светлая / тёмная)">🌓</button>
         <button class="tbtn popup-only" id="closePopupBtn" type="button" aria-label="Закрыть окошко" title="Закрыть окошко">✕</button>
@@ -58,40 +56,31 @@
 
     <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
-    <section class="birthday-strip" id="birthdayStrip" aria-label="Праздничная открытка">
-      <div class="bday-strip-text">
-        <span class="bday-tag">🎂 С Днём Рождения, Матвей!</span>
-        <span id="bdayStripSub">Перчик (Перченидзе) уже ждёт твоих поглаживаний и вкусняшек.</span>
-      </div>
-      <div class="bday-strip-actions">
-        <button class="btn-mini btn-bday-pop" id="openPartyBtn" type="button">🎁 Торт и подарки <span id="giftsCountBadge">0/5</span></button>
-        <button class="btn-mini" id="saluteBtn" type="button">🎉 Салют!</button>
-        <button class="btn-mini" id="openGuideFromStrip" type="button">❓ Как играть</button>
-      </div>
-    </section>
-
     <main class="workspace">
       <!-- LEFT COLUMN: HERO STAGE & PROGRESS -->
       <div class="hero-col">
         <section class="card stage" id="stage" aria-label="Сцена Перчика">
           <div class="stage-meta">
             <span class="chip chip-mood" id="moodChip">👀 Наблюдает</span>
-            <span class="chip chip-pose" id="poseChip">Поза: авто 🔀</span>
             <button class="chip chip-wardrobe" id="wardrobeBtn" type="button" title="Нарядить Перчика и выбрать комнату">👒 Образ</button>
-            <button class="chip chip-talk" id="talkBtn" type="button" title="Поболтать с Перчиком — интерактивные сценки (T)">💬 Поболтать <span id="talkCountBadge">0/12</span></button>
+            <button class="chip chip-talk" id="talkBtn" type="button" title="Поболтать с Перчиком — сценка с выбором ответа (T)">💬 Поболтать</button>
             <span class="chip chip-buff" id="buffChip" hidden>⚡ Бафф</span>
           </div>
 
           <div class="stage-live-hud" id="stageLiveHud">
             <div class="slh-top">
-              <span class="slh-score"><strong class="mono-num" id="hudScore">0</strong> <span id="hudUnit">лапок</span></span>
-              <span class="slh-rates"><span id="hudClick">+1 / клик</span> · <span id="hudCps">+0 / сек</span></span>
+              <div>
+                <div class="score-main slh-score"><span id="score">0</span> <span class="score-unit" id="scoreUnit">лапок</span></div>
+                <div class="score-sub">
+                  <span id="clickPowerPill">+1 / клик</span>
+                  <span>·</span>
+                  <span id="cpsPill">+0 / сек</span>
+                  <span>·</span>
+                  <span id="totalMultPill">бонус ×1</span>
+                </div>
+              </div>
+              <button class="pill-action" id="poseQuickBtn" type="button" title="Альбом и выбор позы Перчика">🖼️ <span id="albumQuickCount">3/32</span></button>
             </div>
-            <div class="slh-sub">
-              <span id="hudLevel">Ур. 1 · Сонный котёнок</span>
-              <span class="mono-num" id="hudPhotoNext">📸 150</span>
-            </div>
-            <div class="bar-track slh-bar"><div class="bar-fill pepper" id="hudPhotoBar"></div></div>
           </div>
 
           <div class="speech-bubble" id="speechBubble" aria-live="polite">
@@ -168,20 +157,6 @@
         </section>
 
         <section class="card progress-card" aria-label="Статистика и прогресс">
-          <div class="score-row">
-            <div>
-              <div class="score-main"><span id="score">0</span> <span class="score-unit" id="scoreUnit">лапок</span></div>
-              <div class="score-sub">
-                <span id="clickPowerPill">+1 / клик</span>
-                <span>·</span>
-                <span id="cpsPill">+0 / сек</span>
-                <span>·</span>
-                <span id="totalMultPill">бонус ×1</span>
-              </div>
-            </div>
-            <button class="pill-action" id="poseQuickBtn" type="button" title="Случайная или выбранная поза Перчика">🖼️ Фото <span id="albumQuickCount">3/32</span></button>
-          </div>
-
           <div class="level-box">
             <div class="level-head">
               <span id="levelTitle">Ур. 1 · Сонный котёнок</span>
@@ -220,16 +195,6 @@
             <button class="modal-close" id="snackResClose" type="button" aria-label="Скрыть итоги">✕</button>
           </div>
           <div class="dlg-prompt" id="snackResBody"></div>
-        </section>
-
-        <section class="card dialogue-card" id="dialogueCard" aria-live="polite" hidden>
-          <div class="dlg-head">
-            <span class="dlg-tag" id="dlgTag">🎂 Сценка</span>
-            <button class="modal-close" id="dlgCloseBtn" type="button" aria-label="Свернуть диалог">✕</button>
-          </div>
-          <p class="dlg-prompt" id="dlgPrompt"></p>
-          <div class="dlg-opts" id="dlgOpts"></div>
-          <div class="dlg-result" id="dlgResult" hidden></div>
         </section>
       </div>
 
@@ -314,9 +279,9 @@
     <footer class="foot">
       <span>Подарок Матвею на День Рождения 🎂</span>
       <span>·</span>
-      <span>Прогресс сохраняется в браузере</span>
-      <span>·</span>
       <button class="link-btn" id="footerGuideBtn" type="button">Мини-гайд</button>
+      <span>·</span>
+      <button class="link-btn" id="pinBtn" type="button" aria-pressed="false" title="Открыть компактное окошко поверх окон">📌 Мини-окошко</button>
     </footer>
   </div>
 
@@ -427,7 +392,7 @@
             Пусть у тебя всегда будет такое же отличное настроение, крутые игры, верные друзья и море поводов улыбаться — прямо как когда Перчик (Перчинка, Перченидзе, Перча) строит свою смешную грустную мину или требует очередную порцию внимания и эскимо.
           </p>
           <p>
-            Задувай свечи на торте для бонуса <strong>×4</strong> и распакуй все <strong>5 коробок от Перчика</strong> по мере игры!
+            Задувай свечи на торте по одной для бонуса <strong>×3</strong> и распакуй все <strong>5 коробок от Перчика</strong> по мере игры!
           </p>
           <div class="bday-sign">— Твой брат и Перченидзе 🐾❤️</div>
         </div>
@@ -436,7 +401,7 @@
       <div class="cake-stage" id="cakeStage">
         <div class="cake-info">
           <div class="cake-title">🕯️ Праздничный торт (свечи с кексиками)</div>
-          <div class="cake-sub" id="cakeStatus">Нажми на огонёк каждой свечи или «Задуть свечи», чтобы получить бафф ×4 на 25с!</div>
+          <div class="cake-sub" id="cakeStatus">Задувай свечи по одной кликом — когда потухнут все 3, получишь бафф ×3 на 20с!</div>
         </div>
         <div class="cake-interactive">
           <div class="cake-candles" id="cakeCandles" aria-label="Свечи на торте">
@@ -444,7 +409,7 @@
             <button class="candle-btn is-lit" data-candle="1" type="button" aria-label="Свеча 2"><span class="flame">🔥</span><span class="stick">🕯️</span></button>
             <button class="candle-btn is-lit" data-candle="2" type="button" aria-label="Свеча 3"><span class="flame">🔥</span><span class="stick">🕯️</span></button>
           </div>
-          <button class="btn-bday-pop" id="blowAllBtn" type="button">💨 Задуть все свечи!</button>
+          <button class="btn-bday-pop" id="blowAllBtn" type="button">💨 Задуть 1 свечу</button>
         </div>
       </div>
 
@@ -616,6 +581,29 @@
       <div class="wardrobe-grid" id="accGrid"></div>
       <div class="pane-subtitle">Фон комнаты</div>
       <div class="wardrobe-grid" id="roomGrid"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 12: DIALOGUE & BIRTHDAY STORY POPUP -->
+  <div class="modal-backdrop" id="dialogueOverlay" hidden>
+    <div class="modal-card dlg-modal" role="dialog" aria-modal="true" aria-label="Разговор с Перчиком">
+      <div class="modal-head">
+        <h2>💬 Разговор с Перчиком <span class="badge-count" id="dlgProgressCount">0/12</span></h2>
+        <button class="modal-close" id="dlgCloseBtn" type="button" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="dlg-hero-row">
+        <img src="assets/photos/perchik_hero.jpg" alt="Перчик говорит" class="dlg-cat-thumb" id="dlgCatImg">
+        <div class="dlg-story-box">
+          <span class="dlg-tag" id="dlgTag">🎂 Сценка</span>
+          <p class="dlg-prompt" id="dlgPrompt"></p>
+        </div>
+      </div>
+      <div class="dlg-opts" id="dlgOpts"></div>
+      <div class="dlg-result" id="dlgResult" hidden></div>
+      <div class="modal-foot">
+        <button class="btn-outline" id="dlgNextBtn" type="button">🔄 Другая тема</button>
+        <button class="btn-primary" data-close="dialogueOverlay" type="button">Закрыть</button>
+      </div>
     </div>
   </div>
 

@@ -13,6 +13,7 @@
   let S = null; // Active player state
   let activeTab = "buildings";
   let buyQty = 1; // 1 | 10 | "max"
+  let showAllBuildings = false;
   let shownScore = 0;
 
   // Transients
@@ -113,14 +114,14 @@
 
   function toast(msg) {
     const stack = $("toastStack");
-    while (stack.children.length >= 2) {
+    while (stack.children.length >= 1) {
       stack.firstElementChild.remove();
     }
     const el = document.createElement("div");
     el.className = "toast";
     el.textContent = msg;
     stack.appendChild(el);
-    setTimeout(() => { el.remove(); }, 2800);
+    setTimeout(() => { el.remove(); }, 2500);
   }
 
   function say(text) {
@@ -397,7 +398,7 @@
       }
     }
     if (newlyUnlocked > 0) {
-      A.play("levelup", 0.65);
+      A.playAchievement();
       renderAchievements();
     }
   }
@@ -486,7 +487,7 @@
     whimStreak++;
     const reward = w.reward;
     addPets(reward);
-    A.play("levelup", 0.72);
+    A.playWhimComplete();
     A.playPurr();
     say(w.tpl.reply);
     floatAtCat(`🎯 +${fmt(reward)} (Стрик ×${whimStreak})`, "var(--sage)");
@@ -601,7 +602,8 @@
       floatAtCat((spotCrit ? "🎯 ×2 +" : "+") + fmt(gain), spotCrit ? "var(--sage)" : null);
     }
 
-    A.playTap();
+    if (spotCrit) A.playCrit();
+    else A.playTap(combo);
     if (S.clicks % 9 === 0 && now >= sadPoseUntil) {
       if (S.isBirthdayHero && Math.random() < 0.28) {
         say(pick(D.chatter.birthday));
@@ -795,7 +797,7 @@
       snackCombo = 0;
       floatText("🩴 Ой, тапок! Комбо сброшено", item.x, Math.max(24, item.y), "var(--rose)");
       say("😿 Ай! Перча наткнулся на тапок — комбо сброшено!");
-      A.playSadMeow();
+      A.playBonk();
       return;
     }
 
@@ -815,7 +817,7 @@
     snackLoot += gain;
     addPets(gain);
     floatText(`${item.tpl.ico} +${fmt(gain)} (×${cm})`, item.x, Math.max(24, item.y), "var(--gold)");
-    A.play("treat", 0.78);
+    A.playSnackCatch(item.tpl.ico);
   }
 
   function updateSnackField(dt, now) {
@@ -933,8 +935,23 @@
   function renderBuildings() {
     const list = $("buildingsList");
     list.innerHTML = "";
+    let lockedShown = 0;
+    let hiddenLocked = 0;
+    let nextHiddenBase = 0;
+
     for (const b of D.buildings) {
       const owned = bCount(b.id);
+      const revealed = showAllBuildings || owned > 0 || S.runPets >= b.baseCost * 0.45;
+      if (!revealed) {
+        if (lockedShown < 2) {
+          lockedShown++;
+        } else {
+          if (hiddenLocked === 0) nextHiddenBase = b.baseCost;
+          hiddenLocked++;
+          continue;
+        }
+      }
+
       const bulk = calcBulkPrice(b, buyQty);
       const unitCps = buildingUnitCps(b);
       const row = document.createElement("div");
@@ -983,6 +1000,30 @@
       row.append(ico, info, btn);
       list.appendChild(row);
     }
+
+    if (hiddenLocked > 0) {
+      const teaser = document.createElement("button");
+      teaser.type = "button";
+      teaser.className = "shop-teaser-btn";
+      teaser.textContent = `🔒 Ещё ${hiddenLocked} тайных помощн. откроются по мере роста (ближайший с ${fmt(Math.ceil(nextHiddenBase * 0.45))} 🐾) · Раскрыть всё`;
+      teaser.addEventListener("click", () => {
+        showAllBuildings = true;
+        A.playUiTick();
+        renderBuildings();
+      });
+      list.appendChild(teaser);
+    } else if (showAllBuildings) {
+      const collapse = document.createElement("button");
+      collapse.type = "button";
+      collapse.className = "shop-teaser-btn";
+      collapse.textContent = "🔼 Скрыть далёких помощников (показывать по мере роста)";
+      collapse.addEventListener("click", () => {
+        showAllBuildings = false;
+        A.playUiTick();
+        renderBuildings();
+      });
+      list.appendChild(collapse);
+    }
   }
 
   function buyBuilding(b) {
@@ -993,7 +1034,7 @@
 
     S.pets -= bulk.price;
     S.buildings[b.id] = owned + bulk.count;
-    A.play("treat", 0.7);
+    A.playBuy(bulk.price);
     squash.vel -= 2.2;
     say(`Куплено: ${b.ico} ${b.name} ×${bulk.count}!`);
     checkAchievements();
@@ -1101,7 +1142,7 @@
     if (hasUpg(u.id) || !isUpgradeUnlocked(u) || S.pets < u.cost) return;
     S.pets -= u.cost;
     S.upgrades[u.id] = true;
-    A.play("levelup", 0.65);
+    A.playBuy(u.cost);
     say(`⚡ Апгрейд «${u.name}» активирован!`);
     checkAchievements();
     renderAllTabs();
@@ -1206,10 +1247,6 @@
     $("cpsPill").textContent = cpsStr;
     $("totalMultPill").textContent = `бонус ×${(Math.round(globalMult() * 100) / 100).toLocaleString("ru-RU")}`;
 
-    $("hudClick").textContent = clickStr;
-    $("hudCps").textContent = cpsStr;
-    $("hudLevel").textContent = lvlStr;
-
     const achPct = Math.round((achBonusMult() - 1) * 100);
     $("purrBonusLabel").textContent = `+${achPct}% к доходу`;
     $("purrBar").style.width = Math.min(100, (S.achievements.length / D.achievements.length) * 100).toFixed(1) + "%";
@@ -1220,16 +1257,8 @@
     $("photoGoalBtn").textContent = nextPhoto
       ? `📸 Следующее фото «${nextPhoto.t}» — осталось ${fmt(Math.ceil(nextPhoto.th - S.totalPets))} 🐾`
       : `👑 Все ${D.photos.length} фото Перчика открыты! Смотреть альбом →`;
-    $("hudPhotoNext").textContent = nextPhoto
-      ? `📸 ${openedPhotos}/${D.photos.length} · до след. ${fmt(Math.ceil(nextPhoto.th - S.totalPets))}`
-      : `👑 Фото ${D.photos.length}/${D.photos.length}`;
-    const photoRatio = nextPhoto
-      ? Math.min(100, Math.max(0, (S.totalPets / Math.max(1, nextPhoto.th)) * 100))
-      : 100;
-    $("hudPhotoBar").style.width = photoRatio.toFixed(1) + "%";
 
-    $("poseChip").textContent = S.photo ? "Поза: выбрана 📌" : "Поза: авто 🔀";
-    $("albumBtn").classList.toggle("has-badge", !!S.albumNew);
+    $("poseQuickBtn").classList.toggle("has-badge", !!S.albumNew);
     $("secretBtn").classList.toggle("has-badge", !!S.secretNew);
 
     // Prestige
@@ -1262,15 +1291,11 @@
     $("playerChip").classList.toggle("is-hero", isHero);
     $("bdayCrown").hidden = !isHero;
     renderStageLook();
-    $("talkCountBadge").textContent = `${(S.seenDialogues || []).length}/${(D.dialogues || []).length}`;
     const gifts = D.partyGifts || [];
     const openedG = Array.isArray(S.openedGifts) ? S.openedGifts : [];
     const readyG = gifts.some((g) => S.totalPets >= g.th && !openedG.includes(g.id));
     $("giftsCountBadge").textContent = `${openedG.length}/${gifts.length}`;
-    $("bdayBtn").classList.toggle("has-badge", readyG);
-    $("bdayStripSub").textContent = isHero
-      ? "Ты именинник! Особая корона активна, а Перчик ждёт твоих команд."
-      : `Игрок ${S.name} в гостях на дне рождения Матвея · Кликай и ставь рекорды!`;
+    $("openPartyBtn").classList.toggle("has-badge", readyG);
 
     $("soundBtn").textContent = S.sound ? "🔊" : "🔇";
   }
@@ -1353,9 +1378,9 @@
           if (S.pets < a.cost) { toast("Не хватает лапок для покупки образа 🐾"); return; }
           S.pets -= a.cost;
           S.unlockedAcc.push(a.id);
-          A.play("levelup", 0.7);
+          A.playBuy(a.cost);
         } else {
-          A.playTap();
+          A.playUiTick();
         }
         S.accessory = a.id;
         say(`👒 Новый образ Перчика: «${a.name}»!`);
@@ -1388,9 +1413,9 @@
           if (S.pets < r.cost) { toast("Не хватает лапок на комнату 🐾"); return; }
           S.pets -= r.cost;
           S.unlockedRooms.push(r.id);
-          A.play("levelup", 0.7);
+          A.playBuy(r.cost);
         } else {
-          A.playTap();
+          A.playUiTick();
         }
         S.room = r.id;
         say(`🏠 Комната: «${r.name}»! Перчик осваивается.`);
@@ -1405,12 +1430,12 @@
     openModal("wardrobeOverlay");
   }
 
-  // Interactive Dialogues & Birthday Events (Round 3)
+  // Interactive Dialogues & Birthday Events (Round 3 + Round 7 modal UX fix)
   function updateTalkBtn(now) {
     if (!S) return;
     const btn = $("talkBtn");
     if (!btn) return;
-    const eventWaiting = now >= dlgReadyAt && $("dialogueCard").hidden;
+    const eventWaiting = now >= dlgReadyAt && $("dialogueOverlay").hidden;
     btn.classList.toggle("has-event", eventWaiting);
   }
 
@@ -1419,17 +1444,20 @@
     if (!Array.isArray(S.seenDialogues)) S.seenDialogues = [];
     let dlg = specific;
     if (!dlg) {
-      const unseen = D.dialogues.filter((d) => !S.seenDialogues.includes(d.id));
-      const pool = unseen.length ? unseen : D.dialogues;
-      dlg = pool[Math.floor(Math.random() * pool.length)];
+      const unseen = D.dialogues.filter((d) => !S.seenDialogues.includes(d.id) && (!activeDlg || d.id !== activeDlg.id));
+      const pool = unseen.length ? unseen : D.dialogues.filter((d) => !activeDlg || d.id !== activeDlg.id);
+      const src = pool.length ? pool : D.dialogues;
+      dlg = src[Math.floor(Math.random() * src.length)];
     }
     activeDlg = dlg;
     dlgResolved = false;
 
     const now = performance.now() / 1000;
-    dlgReadyAt = now + 26 + Math.random() * 14;
+    dlgReadyAt = now + 28 + Math.random() * 14;
     $("talkBtn").classList.remove("has-event");
 
+    $("dlgProgressCount").textContent = `${S.seenDialogues.length}/${D.dialogues.length}`;
+    $("dlgCatImg").src = $("catImg").getAttribute("src") || "assets/photos/perchik_hero.jpg";
     $("dlgTag").textContent = dlg.tag;
     $("dlgPrompt").textContent = dlg.prompt;
     const res = $("dlgResult");
@@ -1447,8 +1475,8 @@
       optsEl.appendChild(b);
     });
 
-    $("dialogueCard").hidden = false;
-    A.playTap();
+    openModal("dialogueOverlay");
+    A.playTalk();
     updateTalkBtn(now);
   }
 
@@ -1509,6 +1537,7 @@
     const res = $("dlgResult");
     res.textContent = `${opt.reply} (${fxLabel})`;
     res.hidden = false;
+    $("dlgProgressCount").textContent = `${S.seenDialogues.length}/${D.dialogues.length}`;
     say(opt.reply);
     A.playPurr();
     checkAchievements();
@@ -1518,13 +1547,13 @@
   }
 
   function closeDialogue() {
-    $("dialogueCard").hidden = true;
+    closeModal("dialogueOverlay");
     activeDlg = null;
     dlgResolved = false;
     updateTalkBtn(performance.now() / 1000);
   }
 
-  // Birthday Cake & 5 Party Gifts (Round 4)
+  // Birthday Cake & 5 Party Gifts (Round 4 + Round 7 per-candle progression fix)
   const CANDLE_CD_MS = 75000;
   let candleLit = [true, true, true];
 
@@ -1540,6 +1569,7 @@
       candleLit = [true, true, true];
     }
     const cdLeft = Math.max(0, Math.ceil((CANDLE_CD_MS - (Date.now() - (Number(S.lastCandleAt) || 0))) / 1000));
+    const litLeft = candleLit.filter(Boolean).length;
     $("cakeCandles").querySelectorAll(".candle-btn").forEach((btn, i) => {
       const lit = ready && candleLit[i];
       btn.classList.toggle("is-lit", lit);
@@ -1549,10 +1579,10 @@
     const blowBtn = $("blowAllBtn");
     blowBtn.disabled = !ready;
     blowBtn.textContent = ready
-      ? "💨 Задуть все свечи!"
+      ? `💨 Задуть свечу (осталось ${litLeft})`
       : `⏳ Свечи остывают (${cdLeft}с)`;
     $("cakeStatus").textContent = ready
-      ? `Нажми на свечи или «Задуть» — получишь бафф ×4 к доходу на 25с! (Задуто раз: ${S.candleBlows || 0})`
+      ? `Осталось свечей: ${litLeft} из 3 — задуй все 3 для баффа ×3 на 20с! (Тортов задуто: ${S.candleBlows || 0})`
       : `Праздничный кураж! Новые свечи зажгутся через ${cdLeft}с (Всего задуто: ${S.candleBlows || 0})`;
 
     if (!Array.isArray(S.openedGifts)) S.openedGifts = [];
@@ -1615,26 +1645,33 @@
     S.candleBlows = (S.candleBlows || 0) + 1;
     candleLit = [false, false, false];
     const now = performance.now() / 1000;
-    buff = { type: "frenzy", mult: 4, until: now + 25, label: "🎂 Праздничный кураж ×4" };
-    const bonus = Math.max(50, Math.round(rawPassiveCps() * 12 + clickPowerBase() * 15));
+    buff = { type: "frenzy", mult: 3, until: now + 20, label: "🎂 Праздничный кураж ×3" };
+    const bonus = Math.max(15, Math.round(rawPassiveCps() * 8 + clickPowerBase() * 6));
     addPets(bonus, false);
     A.playGolden();
-    launchConfetti(110);
-    say(`🎂 Свечи задуты! Бафф ×4 к доходу на 25с + ${fmt(bonus)} 🐾!`);
-    toast(`🕯️ Свечи задуты! Доход ×4 на 25с (+${fmt(bonus)} 🐾)`);
+    launchConfetti(90);
+    say(`🎂 Все 3 свечи задуты! Бафф ×3 к доходу на 20с + ${fmt(bonus)} 🐾!`);
+    toast(`🕯️ Все свечи задуты! Доход ×3 на 20с (+${fmt(bonus)} 🐾)`);
     renderBirthdayModal();
     refreshHud();
     dirty = true;
     queueSave();
   }
 
+  function blowNextCandle() {
+    if (!S || !candlesReadyToBlow()) return;
+    const idx = candleLit.findIndex(Boolean);
+    if (idx >= 0) blowCandle(idx);
+  }
+
   function blowCandle(idx) {
     if (!S || !candlesReadyToBlow() || !candleLit[idx]) return;
     candleLit[idx] = false;
-    A.playTap();
+    A.playCandleBlow();
     if (candleLit.every((x) => !x)) {
       finishCandleBlow();
     } else {
+      say(`💨 Свеча №${idx + 1} задута! Осталось: ${candleLit.filter(Boolean).length}`);
       renderBirthdayModal();
     }
   }
@@ -1649,7 +1686,7 @@
 
     const giftPaws = { g_start: 60, g_cupcake: 180, g_octopus: 650, g_barber: 2000, g_cert: 5000 }[g.id] || 100;
     addPets(giftPaws, false);
-    A.play("levelup", 0.85);
+    A.playGiftOpen();
     launchConfetti(85);
     say(g.wish);
     toast(`${g.ico} Распаковано: ${g.title} (+${fmt(giftPaws)} 🐾, +${g.bonusPct}% навечно)`);
@@ -1756,7 +1793,7 @@
         card.addEventListener("click", () => {
           S.photo = ph.f;
           say(`📸 Поза Перчика: «${ph.t}»!`);
-          A.playTap();
+          A.playUiTick();
           openAlbumOverlay();
           refreshHud();
           queueSave();
@@ -2226,8 +2263,6 @@
       $("score").textContent = sText;
       $("topScore").textContent = sText;
       $("scoreUnit").textContent = uText;
-      $("hudScore").textContent = sText;
-      $("hudUnit").textContent = uText;
 
       // Periodic UI & Save
       if (t - lastUiRefresh > 350) {
@@ -2300,6 +2335,7 @@
     document.querySelectorAll(".dtab").forEach((btn) => {
       btn.addEventListener("click", () => {
         activeTab = btn.dataset.tab;
+        A.playUiTick();
         document.querySelectorAll(".dtab").forEach((b) => {
           const on = b.dataset.tab === activeTab;
           b.classList.toggle("active", on);
@@ -2318,6 +2354,7 @@
     document.querySelectorAll(".qty-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         buyQty = btn.dataset.qty === "max" ? "max" : Number(btn.dataset.qty);
+        A.playUiTick();
         document.querySelectorAll(".qty-btn").forEach((b) => b.classList.toggle("active", b === btn));
         renderBuildings();
       });
@@ -2325,27 +2362,18 @@
 
     // Header & modals
     $("guideBtn").addEventListener("click", () => openModal("guideOverlay"));
-    $("openGuideFromStrip").addEventListener("click", () => openModal("guideOverlay"));
     $("footerGuideBtn").addEventListener("click", () => openModal("guideOverlay"));
-    $("bdayBtn").addEventListener("click", openPartyModal);
     $("brandBtn").addEventListener("click", openPartyModal);
     $("openPartyBtn").addEventListener("click", openPartyModal);
-    $("blowAllBtn").addEventListener("click", () => {
-      if (!S || !candlesReadyToBlow()) return;
-      finishCandleBlow();
-    });
+    $("blowAllBtn").addEventListener("click", blowNextCandle);
     $("cakeCandles").querySelectorAll(".candle-btn").forEach((btn) => {
       btn.addEventListener("click", () => blowCandle(Number(btn.dataset.candle)));
     });
-    $("saluteBtn").addEventListener("click", () => { launchConfetti(95); A.playGolden(); say("🎉 Салют в честь дня рождения Матвея!"); });
     $("modalSaluteBtn").addEventListener("click", () => { launchConfetti(110); A.playGolden(); });
 
-    $("albumBtn").addEventListener("click", openAlbumOverlay);
     $("wardrobeBtn").addEventListener("click", openWardrobeModal);
-    $("talkBtn").addEventListener("click", () => {
-      if (!$("dialogueCard").hidden && activeDlg && !dlgResolved) closeDialogue();
-      else openDialogue();
-    });
+    $("talkBtn").addEventListener("click", () => openDialogue());
+    $("dlgNextBtn").addEventListener("click", () => openDialogue());
     $("dlgCloseBtn").addEventListener("click", closeDialogue);
     $("photoGoalBtn").addEventListener("click", openAlbumOverlay);
     $("poseQuickBtn").addEventListener("click", openAlbumOverlay);
@@ -2555,7 +2583,7 @@
     // Keyboard Shortcuts + Modal Focus Trap
     window.addEventListener("keydown", (e) => {
       if (e.key === "Tab") {
-        const openId = ["secretView", "pinOverlay", "prestigeOverlay", "editProfileOverlay", "boardOverlay", "secretOverlay", "albumOverlay", "wardrobeOverlay", "birthdayOverlay", "guideOverlay", "welcomeOverlay"].find((id) => !$(id).hidden);
+        const openId = ["secretView", "pinOverlay", "dialogueOverlay", "prestigeOverlay", "editProfileOverlay", "boardOverlay", "secretOverlay", "albumOverlay", "wardrobeOverlay", "birthdayOverlay", "guideOverlay", "welcomeOverlay"].find((id) => !$(id).hidden);
         if (openId) {
           const focusables = [...$(openId).querySelectorAll("button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex='-1'])")];
           if (focusables.length) {
@@ -2571,13 +2599,13 @@
 
       if (e.key === "Escape") {
         if (!$("secretView").hidden) { closeSecretVideo(); return; }
-        for (const id of ["pinOverlay", "prestigeOverlay", "editProfileOverlay", "boardOverlay", "secretOverlay", "albumOverlay", "wardrobeOverlay", "birthdayOverlay", "guideOverlay"]) {
+        for (const id of ["pinOverlay", "dialogueOverlay", "prestigeOverlay", "editProfileOverlay", "boardOverlay", "secretOverlay", "albumOverlay", "wardrobeOverlay", "birthdayOverlay", "guideOverlay"]) {
           if (!$(id).hidden) { closeModal(id); return; }
         }
         return;
       }
 
-      if (["welcomeOverlay", "guideOverlay", "birthdayOverlay", "albumOverlay", "wardrobeOverlay", "secretOverlay", "secretView", "boardOverlay", "editProfileOverlay", "prestigeOverlay", "pinOverlay"].some((id) => !$(id).hidden)) {
+      if (["welcomeOverlay", "dialogueOverlay", "guideOverlay", "birthdayOverlay", "albumOverlay", "wardrobeOverlay", "secretOverlay", "secretView", "boardOverlay", "editProfileOverlay", "prestigeOverlay", "pinOverlay"].some((id) => !$(id).hidden)) {
         return;
       }
 
