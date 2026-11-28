@@ -105,13 +105,26 @@ button:disabled {
   opacity: 0.52;
 }
 
-button:focus-visible, input:focus-visible {
+button:focus-visible, input:focus-visible, summary:focus-visible {
   outline: 2px solid var(--pepper);
   outline-offset: 2px;
 }
 
 [hidden] {
   display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+html:has(.modal-backdrop:not([hidden])) {
+  overflow: hidden;
 }
 
 #confettiCanvas {
@@ -339,6 +352,10 @@ button:focus-visible, input:focus-visible {
 }
 
 .btn-bday-pop {
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: var(--radius-btn);
+  font-weight: 700;
   background: var(--pepper-btn);
   color: #FFFFFF;
   border: 1px solid rgba(255, 255, 255, 0.2);
@@ -1675,6 +1692,16 @@ button:focus-visible, input:focus-visible {
   justify-content: center;
   padding: 14px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Keep the birthday salute above the scrim and below the card. */
+#birthdayOverlay > #confettiCanvas {
+  z-index: 0;
+}
+
+.modal-backdrop[inert] {
+  visibility: hidden;
 }
 
 .modal-dark-scrim {
@@ -1688,6 +1715,7 @@ button:focus-visible, input:focus-visible {
   width: min(560px, 100%);
   max-height: min(88dvh, 840px);
   overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--surface);
   border: 1.5px solid var(--line-strong);
   border-radius: 20px;
@@ -1715,6 +1743,16 @@ button:focus-visible, input:focus-visible {
 .bday-modal .cake-stage {
   margin-top: 6px;
   padding: 9px 12px;
+}
+
+.party-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.party-actions button {
+  min-height: 44px;
 }
 
 .bday-modal .gifts-section {
@@ -1796,62 +1834,64 @@ button:focus-visible, input:focus-visible {
 }
 
 /* WELCOME MODAL */
+.welcome-card {
+  width: min(640px, 100%);
+  padding: clamp(18px, 4vw, 30px);
+  gap: 16px;
+}
+
+.welcome-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
+}
+
 .welcome-hero {
-  display: flex;
-  gap: 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 45%);
   align-items: center;
+  gap: clamp(14px, 4vw, 24px);
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: clamp(12px, 3vw, 20px);
 }
 
 .welcome-cat {
-  width: 92px;
-  height: 92px;
-  border-radius: 18px;
+  width: 100%;
+  aspect-ratio: 1;
+  display: block;
+  border-radius: 9px;
   object-fit: cover;
-  border: 2px solid var(--pepper);
-  flex-shrink: 0;
-}
-
-.bday-pill {
-  display: inline-block;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: var(--gold-soft);
-  color: var(--gold);
-  font-size: 12px;
-  font-weight: 700;
-  margin-bottom: 5px;
 }
 
 .welcome-hero h1 {
-  font-size: 22px;
-  line-height: 1.18;
-  margin-bottom: 5px;
+  font-size: clamp(26px, 5vw, 38px);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
 }
 
 .welcome-sub {
-  font-size: 13.5px;
+  margin-top: 10px;
   color: var(--sub);
 }
 
-.welcome-guide-mini {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+.welcome-copy .bday-sign {
+  margin-top: 10px;
+  font-size: 13px;
 }
 
-.wg-item {
-  display: flex;
-  gap: 8px;
-  padding: 9px;
-  border-radius: 12px;
-  background: var(--surface-alt);
-  border: 1px solid var(--line);
-  font-size: 12px;
-  line-height: 1.38;
+.welcome-auth summary {
+  min-height: 44px;
+  padding: 11px 4px;
+  color: var(--sub);
+  font-size: 14px;
+  cursor: pointer;
 }
 
-.wg-item > span {
-  font-size: 18px;
+.welcome-auth[open] summary {
+  margin-bottom: 8px;
 }
 
 .divider-label {
@@ -2002,6 +2042,7 @@ kbd {
 }
 
 .bday-letter {
+  padding: 6px 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -2053,7 +2094,7 @@ kbd {
 }
 
 .candle-btn {
-  width: 40px;
+  width: 44px;
   height: 50px;
   border-radius: 10px;
   border: 1.5px solid color-mix(in srgb, var(--gold) 50%, transparent);
@@ -2178,27 +2219,31 @@ kbd {
   gap: 12px;
 }
 
-.cert-stamp {
-  width: 48px;
-  height: 48px;
-  border-radius: 999px;
-  background: var(--pepper-btn);
-  color: #FFFFFF;
-  display: grid;
-  place-items: center;
-  font-size: 24px;
-  flex-shrink: 0;
+.cert-photo {
+  width: clamp(48px, 20vw, 100px);
+  aspect-ratio: 1;
+  border-radius: 9px;
+  object-fit: cover;
+}
+
+.cert-content {
+  min-width: 0;
 }
 
 .cert-kicker {
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
+  font-size: 12px;
+  font-weight: 700;
   color: var(--pepper);
 }
 
+.cert-print {
+  margin-top: 8px;
+  min-height: 44px;
+}
+
 .cert-title {
-  font-family: "Space Grotesk", sans-serif;
+  overflow-wrap: anywhere;
+  font-family: "Rubik", "Inter", system-ui, sans-serif;
   font-weight: 800;
   font-size: 15.5px;
 }
@@ -2536,13 +2581,24 @@ kbd {
     grid-template-columns: 1fr;
   }
   .welcome-hero {
-    flex-direction: column;
-    text-align: center;
+    grid-template-columns: 1fr;
+    padding: 12px;
   }
-  .welcome-guide-mini,
+  .welcome-cat {
+    grid-row: 1;
+    max-height: 210px;
+    aspect-ratio: 4 / 3;
+    object-position: center 38%;
+  }
+  .welcome-copy {
+    padding: 0 4px 4px;
+  }
+  .bday-modal .bday-card-body {
+    grid-template-columns: clamp(64px, 24vw, 100px) minmax(0, 1fr);
+    align-items: start;
+  }
   .form-row,
-  .guide-grid,
-  .bday-card-body {
+  .guide-grid {
     grid-template-columns: 1fr;
   }
   .ach-grid {
@@ -2582,5 +2638,68 @@ kbd {
   *, *::before, *::after {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+@media (max-width: 380px) and (max-height: 650px) {
+  .welcome-card, .welcome-hero {
+    gap: 12px;
+  }
+
+  .welcome-cat {
+    max-height: 126px;
+  }
+
+  .welcome-hero h1 {
+    font-size: 24px;
+  }
+}
+
+#birthdayOverlay h2:focus {
+  outline: none;
+}
+
+@media print {
+  body:has(#birthdayOverlay:not([hidden]) #ownerCert:not([hidden])) {
+    background: white;
+  }
+
+  body:has(#birthdayOverlay:not([hidden]) #ownerCert:not([hidden])) > :not(#birthdayOverlay),
+  #birthdayOverlay:has(#ownerCert:not([hidden])) > #confettiCanvas,
+  #birthdayOverlay:not([hidden]):has(#ownerCert:not([hidden])) .bday-modal > :not(#ownerCert),
+  #ownerCert .cert-print {
+    display: none;
+  }
+
+  #birthdayOverlay:not([hidden]):has(#ownerCert:not([hidden])),
+  #birthdayOverlay:not([hidden]):has(#ownerCert:not([hidden])) .bday-modal {
+    position: static;
+    display: block;
+    width: auto;
+    max-height: none;
+    padding: 0;
+    border: 0;
+    background: white;
+    overflow: visible;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  #ownerCert:not([hidden]) {
+    margin: 0;
+    padding: 24pt;
+    gap: 18pt;
+    border-color: #A83307;
+    background: white;
+    color: #1B1815;
+    break-inside: avoid;
+  }
+
+  #ownerCert .cert-title {
+    font-size: 20pt;
+  }
+
+  #ownerCert .cert-kicker, #ownerCert .cert-sub {
+    color: #655D54;
   }
 }

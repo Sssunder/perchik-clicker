@@ -82,21 +82,52 @@
     s.v += s.vel * dt;
   }
 
-    let lastFocusBeforeModal = null;
-    function openModal(id) {
-      if (!$(id).hidden) return;
-      lastFocusBeforeModal = document.activeElement;
-      $(id).hidden = false;
-      const focusTarget = $(id).querySelector("input, button:not([disabled]):not(.modal-close), .modal-close");
-      if (focusTarget) setTimeout(() => focusTarget.focus(), 20);
-    }
-    function closeModal(id) {
-      $(id).hidden = true;
-      if (lastFocusBeforeModal && typeof lastFocusBeforeModal.focus === "function" && document.contains(lastFocusBeforeModal)) {
-        lastFocusBeforeModal.focus();
-        lastFocusBeforeModal = null;
-      }
-    }
+  const modalStack = [];
+
+  function canFocus(el) {
+    if (!el || el.matches(":disabled") || el.closest("[inert], [hidden]") || !el.getClientRects().length) return false;
+    const closedDetails = el.closest("details:not([open])");
+    return !closedDetails || closedDetails.querySelector(":scope > summary")?.contains(el);
+  }
+
+  function modalTabStops(overlay) {
+    return [...overlay.querySelectorAll("button, input, select, textarea, a[href], summary, video[controls], [tabindex]")]
+      .filter((el) => (el.tabIndex >= 0 || el.matches("video[controls], summary")) && canFocus(el));
+  }
+
+  function focusModal(overlay) {
+    const preferred = overlay.querySelector("[data-modal-focus]");
+    const target = canFocus(preferred) ? preferred : modalTabStops(overlay)[0];
+    (target || overlay.querySelector("[role=dialog]")).focus({ preventScroll: true });
+  }
+
+  function openModal(id) {
+    const overlay = $(id);
+    if (!overlay.hidden) return;
+    const parent = modalStack.at(-1)?.overlay || $("appRoot");
+    modalStack.push({ overlay, opener: document.activeElement });
+    overlay.hidden = false;
+    if (id === "birthdayOverlay") overlay.prepend($("confettiCanvas"));
+    const panel = overlay.querySelector("[role=dialog]");
+    panel.tabIndex = -1;
+    parent.inert = true;
+    panel.scrollTop = 0;
+    focusModal(overlay);
+  }
+
+  function closeModal(id) {
+    const entry = modalStack.at(-1);
+    if (!entry || entry.overlay.id !== id) return;
+    modalStack.pop();
+    entry.overlay.hidden = true;
+    if (id === "birthdayOverlay") document.body.prepend($("confettiCanvas"));
+    const next = modalStack.at(-1)?.overlay;
+    (next || $("appRoot")).inert = false;
+    if (entry.opener !== document.body && canFocus(entry.opener)) entry.opener.focus({ preventScroll: true });
+    else if (next) focusModal(next);
+    else $("catWrap").focus({ preventScroll: true });
+  }
+
   function fmt(n, allowDecimal = false) {
     if (!isFinite(n) || isNaN(n)) return "0";
     if (allowDecimal && n > 0 && n < 10) {
@@ -294,19 +325,34 @@
   // Confetti particle engine
   const confetti = [];
   let confettiRunning = false;
-  function launchConfetti(count = 75) {
-    if (reducedMotion) return;
+  function launchConfetti(count = 75, requested = false) {
+    if (reducedMotion && !requested) return;
     const canvas = $("confettiCanvas");
     const ctx = canvas.getContext("2d");
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
+    const card = canvas.parentElement.querySelector(":scope > .bday-modal")?.getBoundingClientRect();
     const colors = ["#E04F16", "#F59E0B", "#15803D", "#EC4899", "#3B82F6", "#FDE047"];
     for (let i = 0; i < count; i++) {
+      let x = canvas.width * (0.15 + Math.random() * 0.7);
+      let y = canvas.height * 0.25 + (Math.random() - 0.5) * 60;
+      let vx = (Math.random() - 0.5) * 9;
+      let vy = -4 - Math.random() * 7;
+      if (card && i % 3 === 0 && card.top >= 12) {
+        x = card.left + Math.random() * card.width;
+        y = card.top * (0.25 + Math.random() * 0.55);
+        vx *= 0.45;
+        vy = -1 - Math.random() * 2;
+      } else if (card) {
+        const onRight = i % 2 === 0;
+        const gap = onRight ? canvas.width - card.right : card.left;
+        const offset = Math.min(gap, 150) * (0.25 + Math.random() * 0.5);
+        x = onRight ? card.right + offset : card.left - offset;
+        y = card.top + card.height * (0.25 + Math.random() * 0.5);
+        vx = (Math.random() - 0.5) * Math.min(5, gap / 28);
+      }
       confetti.push({
-        x: canvas.width * (0.15 + Math.random() * 0.7),
-        y: canvas.height * 0.25 + (Math.random() - 0.5) * 60,
-        vx: (Math.random() - 0.5) * 9,
-        vy: -4 - Math.random() * 7,
+        x, y, vx, vy,
         size: 5 + Math.random() * 6,
         rot: Math.random() * Math.PI * 2,
         vrot: (Math.random() - 0.5) * 0.25,
@@ -320,10 +366,12 @@
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       for (let i = confetti.length - 1; i >= 0; i--) {
         const p = confetti[i];
-        p.vy += 0.22;
-        p.x += p.vx;
-        p.y += p.vy;
-        p.rot += p.vrot;
+        if (!reducedMotion) {
+          p.vy += 0.22;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vrot;
+        }
         p.life -= 0.011;
         if (p.life <= 0 || p.y > canvas.height + 20) {
           confetti.splice(i, 1);
@@ -673,7 +721,7 @@
     dot.style.top = y + "px";
   }
 
-  function startDotGame() {
+  function startDotGame(focusTarget = false) {
     if (!S || dotGameActive || snackGameActive) return;
     const now = performance.now() / 1000;
     if (now < dotCooldownUntil) return;
@@ -685,13 +733,20 @@
     $("laserDot").hidden = false;
     $("minigameHud").hidden = false;
     moveLaserDot();
+    updateDotStatus();
+    if (focusTarget) $("laserDot").focus({ preventScroll: true });
     say("🔴 Охота началась! Лови красную точку прямо на сцене!");
     A.play("treat", 0.7);
+  }
+
+  function updateDotStatus() {
+    $("minigameStatus").textContent = `🔴 Лови точку! Серия: ${dotStreak}`;
   }
 
   function hitLaserDot() {
     if (!dotGameActive) return;
     dotStreak++;
+    updateDotStatus();
     S.dotCaught++;
     S.dotBestStreak = Math.max(S.dotBestStreak, dotStreak);
 
@@ -713,6 +768,7 @@
   function finishDotGame() {
     dotGameActive = false;
     dotCooldownUntil = performance.now() / 1000 + 35;
+    if (document.activeElement === $("laserDot")) $("catWrap").focus({ preventScroll: true });
     $("laserDot").hidden = true;
     $("minigameHud").hidden = true;
     toast(`🔴 Раунд завершён! Поймано точек: ${dotStreak}`);
@@ -850,7 +906,9 @@
       spawnSnackItem(now);
     }
     const cm = snackComboMult(snackCombo);
-    $("minigameStatus").textContent = `🧁 Кухонный дозор · Комбо ${snackCombo} (×${cm}) · +${fmt(snackLoot)} 🐾`;
+    const status = $("minigameStatus");
+    const summary = `🧁 Кухонный дозор · Комбо ${snackCombo} (×${cm}) · +${fmt(snackLoot)} 🐾`;
+    if (status.textContent !== summary) status.textContent = summary;
     $("minigameTimer").textContent = left.toFixed(1) + " с";
   }
 
@@ -892,19 +950,26 @@
     btn.style.top = (padTop + Math.random() * h) + "px";
     $("goldenIco").textContent = Math.random() < 0.5 ? "🍦" : "🌟";
     btn.hidden = false;
+    $("stageAnnouncement").textContent = "На сцене золотая вкусняшка. Нажми E, чтобы поймать её.";
 
     const now = performance.now() / 1000;
     const stay = hasUpg("u_gold1") ? 14 : 10;
     goldenHideAt = now + stay;
     clearTimeout(goldenTimeout);
-    goldenTimeout = setTimeout(() => { btn.hidden = true; }, stay * 1000);
+    goldenTimeout = setTimeout(hideGolden, stay * 1000);
+  }
+
+  function hideGolden() {
+    if (document.activeElement === $("goldenBtn")) $("catWrap").focus({ preventScroll: true });
+    $("goldenBtn").hidden = true;
+    $("stageAnnouncement").textContent = "";
+    clearTimeout(goldenTimeout);
   }
 
   function catchGolden() {
-    if (!S) return;
+    if (!S || $("goldenBtn").hidden) return;
     const now = performance.now() / 1000;
-    $("goldenBtn").hidden = true;
-    clearTimeout(goldenTimeout);
+    hideGolden();
 
     S.goldenCaught++;
     A.playGolden();
@@ -939,9 +1004,20 @@
   }
 
   // Rendering Shop / Upgrades / Achievements / Prestige
+  function updateShopList(id, draft) {
+    const list = $(id);
+    if (list.innerHTML === draft.innerHTML) return;
+    const active = document.activeElement;
+    const key = list.contains(active) && active.dataset.shopKey;
+    list.replaceChildren(...draft.childNodes);
+    if (key) {
+      const replacement = list.querySelector(`[data-shop-key="${key}"]:not(:disabled)`);
+      (replacement || document.querySelector(`[data-tab="${activeTab}"]`))?.focus({ preventScroll: true });
+    }
+  }
+
   function renderBuildings() {
-    const list = $("buildingsList");
-    list.innerHTML = "";
+    const list = document.createElement("div");
     let lockedShown = 0;
     let hiddenLocked = 0;
     let nextHiddenBase = 0;
@@ -988,6 +1064,7 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "buy-btn";
+      btn.dataset.shopKey = b.id;
       if (owned >= b.max) {
         btn.textContent = "МАКС";
         btn.disabled = true;
@@ -1012,6 +1089,7 @@
       const teaser = document.createElement("button");
       teaser.type = "button";
       teaser.className = "shop-teaser-btn";
+      teaser.dataset.shopKey = "shop-toggle";
       teaser.textContent = `🔒 Ещё ${hiddenLocked} тайных помощн. откроются по мере роста (ближайший с ${fmt(Math.ceil(nextHiddenBase * 0.45))} 🐾) · Раскрыть всё`;
       teaser.addEventListener("click", () => {
         showAllBuildings = true;
@@ -1023,6 +1101,7 @@
       const collapse = document.createElement("button");
       collapse.type = "button";
       collapse.className = "shop-teaser-btn";
+      collapse.dataset.shopKey = "shop-toggle";
       collapse.textContent = "🔼 Скрыть далёких помощников (показывать по мере роста)";
       collapse.addEventListener("click", () => {
         showAllBuildings = false;
@@ -1031,6 +1110,7 @@
       });
       list.appendChild(collapse);
     }
+    updateShopList("buildingsList", list);
   }
 
   function buyBuilding(b) {
@@ -1085,8 +1165,7 @@
   }
 
   function renderUpgrades() {
-    const list = $("upgradesList");
-    list.innerHTML = "";
+    const list = document.createElement("div");
     let boughtCount = 0;
     let availToBuy = 0;
 
@@ -1123,6 +1202,7 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "buy-btn";
+      btn.dataset.shopKey = u.id;
       if (bought) {
         btn.textContent = "КУПЛЕНО";
         btn.disabled = true;
@@ -1139,6 +1219,7 @@
       list.appendChild(row);
     }
 
+    updateShopList("upgradesList", list);
     $("upgSummary").textContent = `Куплено ${boughtCount}/${D.upgrades.length}`;
     const badge = $("upgAvailBadge");
     badge.hidden = availToBuy === 0;
@@ -1306,7 +1387,14 @@
     $("giftsCountBadge").textContent = `${openedG.length}/${gifts.length}`;
     $("openPartyBtn").classList.toggle("has-badge", readyG);
 
-    $("soundBtn").textContent = S.sound ? "🔊" : "🔇";
+    const soundBtn = $("soundBtn");
+    const soundLabel = S.sound ? "Выключить звук" : "Включить звук";
+    const soundIcon = S.sound ? "🔊" : "🔇";
+    if (soundBtn.textContent !== soundIcon) soundBtn.textContent = soundIcon;
+    if (soundBtn.title !== soundLabel) soundBtn.title = soundLabel;
+    if (soundBtn.getAttribute("aria-pressed") !== String(!!S.sound)) {
+      soundBtn.setAttribute("aria-pressed", String(!!S.sound));
+    }
   }
 
   const PROP_SLOTS = [
@@ -1485,6 +1573,7 @@
     });
 
     openModal("dialogueOverlay");
+    $("dlgPrompt").focus({ preventScroll: true });
     A.playTalk();
     updateTalkBtn(now);
   }
@@ -1703,6 +1792,7 @@
     });
 
     openModal("quizOverlay");
+    $("quizQuestion").focus({ preventScroll: true });
     A.playTalk();
   }
 
@@ -1765,14 +1855,14 @@
     return Date.now() - (Number(S.lastCandleAt) || 0) >= CANDLE_CD_MS;
   }
 
-  function renderBirthdayModal() {
-    if (!S) return;
+  function renderCake() {
     const ready = candlesReadyToBlow();
     if (ready && candleLit.every((x) => !x)) {
       candleLit = [true, true, true];
     }
     const cdLeft = Math.max(0, Math.ceil((CANDLE_CD_MS - (Date.now() - (Number(S.lastCandleAt) || 0))) / 1000));
     const litLeft = candleLit.filter(Boolean).length;
+    const hadCandleFocus = $("cakeStage").contains(document.activeElement);
     $("cakeCandles").querySelectorAll(".candle-btn").forEach((btn, i) => {
       const lit = ready && candleLit[i];
       btn.classList.toggle("is-lit", lit);
@@ -1781,12 +1871,21 @@
     });
     const blowBtn = $("blowAllBtn");
     blowBtn.disabled = !ready;
-    blowBtn.textContent = ready
-      ? `💨 Задуть свечу (осталось ${litLeft})`
-      : `⏳ Свечи остывают (${cdLeft}с)`;
-    $("cakeStatus").textContent = ready
-      ? `Осталось свечей: ${litLeft} из 3 — задуй все 3 для баффа ×3 на 20с! (Тортов задуто: ${S.candleBlows || 0})`
-      : `Праздничный кураж! Новые свечи зажгутся через ${cdLeft}с (Всего задуто: ${S.candleBlows || 0})`;
+    const nextLabel = ready ? `💨 Задуть свечу (${litLeft})` : `⏳ Новые свечи через ${cdLeft} с`;
+    if (blowBtn.textContent !== nextLabel) blowBtn.textContent = nextLabel;
+    const status = $("cakeStatus");
+    const nextStatus = ready
+      ? `Горят ${litLeft} из 3 свечей. Задуй все, чтобы получить ×3 к доходу на 20 секунд.`
+      : "Все свечи задуты! Перчик празднует.";
+    if (status.textContent !== nextStatus) status.textContent = nextStatus;
+    if (hadCandleFocus && !canFocus(document.activeElement.closest("#cakeStage button"))) {
+      (ready ? blowBtn : status).focus({ preventScroll: true });
+    }
+  }
+
+  function renderBirthdayModal() {
+    if (!S) return;
+    renderCake();
 
     if (!Array.isArray(S.openedGifts)) S.openedGifts = [];
     const gifts = D.partyGifts || [];
@@ -1795,6 +1894,7 @@
     $("giftsBonusLabel").textContent = `Бонус: +${totalPct}% к доходу навсегда`;
 
     const grid = $("giftsGrid");
+    const hadGiftFocus = grid.contains(document.activeElement);
     grid.innerHTML = "";
     for (const g of gifts) {
       const opened = S.openedGifts.includes(g.id);
@@ -1837,8 +1937,12 @@
     const cert = $("ownerCert");
     cert.hidden = !allDone;
     if (allDone) {
-      $("certHolderTitle").textContent = `Именной сертификат: ${S.name} — лучший друг Перчика!`;
-      $("certSubText").textContent = `Выдан в День Рождения · Жизней: ${S.lives}/9 · Задутых тортов: ${S.candleBlows || 0}`;
+      $("certHolderTitle").textContent = `${S.name} — лучший друг Перчика`;
+      $("certSubText").textContent = S.isBirthdayHero ? "Все пять подарков распакованы. С днём рождения!" : "Все пять подарков распакованы.";
+    }
+    if (hadGiftFocus) {
+      const next = grid.querySelector(".gift-action-btn:not(:disabled)") || (allDone ? cert : $("giftsTrackTitle"));
+      next.focus();
     }
   }
 
@@ -1875,7 +1979,7 @@
       finishCandleBlow();
     } else {
       say(`💨 Свеча №${idx + 1} задута! Осталось: ${candleLit.filter(Boolean).length}`);
-      renderBirthdayModal();
+      renderCake();
     }
   }
 
@@ -1944,7 +2048,7 @@
     snackCooldownUntil = 0;
     lastAgeIdx = 0;
 
-    $("prestigeOverlay").hidden = true;
+    closeModal("prestigeOverlay");
     A.play("levelup", 0.85);
     launchConfetti(100);
     syncGrowthState(false);
@@ -2000,6 +2104,7 @@
           say(`📸 Поза Перчика: «${ph.t}»!`);
           A.playUiTick();
           openAlbumOverlay();
+          grid.querySelector(".sel")?.focus({ preventScroll: true });
           refreshHud();
           queueSave();
         });
@@ -2143,22 +2248,29 @@
   }
 
   let pendingLoginId = null;
-  function attemptSwitchProfile(id) {
+  let pendingBirthdayReveal = false;
+
+  function enterProfile(revealGift = false) {
+    while (modalStack.length) closeModal(modalStack.at(-1).overlay.id);
+    loadActiveProfileState();
+    $("catWrap").focus({ preventScroll: true });
+    if (revealGift) openPartyModal();
+  }
+
+  function attemptSwitchProfile(id, revealGift = false) {
     saveNow();
     const res = P.loginProfile(id, "");
     if (res.ok) {
-      $("boardOverlay").hidden = true;
-      $("welcomeOverlay").hidden = true;
-      loadActiveProfileState();
+      enterProfile(revealGift);
       toast(`👋 Привет, ${S.name}!`);
       return;
     }
     if (res.error === "wrong_pin") {
       pendingLoginId = id;
+      pendingBirthdayReveal = revealGift;
       $("pinCheckInput").value = "";
       $("pinCheckErr").hidden = true;
-      $("pinOverlay").hidden = false;
-      setTimeout(() => $("pinCheckInput").focus(), 40);
+      openModal("pinOverlay");
     }
   }
 
@@ -2193,9 +2305,16 @@
     document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
   }
 
+  let loadedProfileId = null;
+
   function loadActiveProfileState() {
     const rec = P.getActive();
     if (!rec) return;
+    if (rec.id !== loadedProfileId) {
+      loadedProfileId = rec.id;
+      candleLit = [true, true, true];
+      hideGolden();
+    }
     S = JSON.parse(JSON.stringify(rec.state));
     if (!S.buildings) S.buildings = {};
     if (!S.upgrades) S.upgrades = {};
@@ -2216,7 +2335,8 @@
     shownScore = S.pets;
 
     applyTheme(S.theme || "auto");
-    A.setEnabled(S.sound !== false);
+    S.sound = S.sound !== false;
+    A.setEnabled(S.sound);
 
     // Offline gain up to 4h at 50% using persisted CPS snapshot
     const offlineCps = Math.min(Number(S.lastCpsSnapshot) || rawPassiveCps(), rawPassiveCps());
@@ -2236,7 +2356,7 @@
     if (S.isBirthdayHero && !S.birthdayToastSeen) {
       S.birthdayToastSeen = true;
       launchConfetti(90);
-      say("🎂 С Днём Рождения, Матвей! Перчик и 9 секретных видео ждут тебя!");
+      say("🐾 Погладь Перчика, чтобы заработать лапки и открыть первую коробку.");
       dirty = true;
       saveNow();
     }
@@ -2261,6 +2381,7 @@
       b.addEventListener("click", () => {
         onPick(ava);
         buildAvatarPicker(containerId, ava, onPick);
+        wrap.querySelector(".sel")?.focus({ preventScroll: true });
       });
       wrap.appendChild(b);
     }
@@ -2286,6 +2407,8 @@
       box.hidden = true;
     }
     $("wError").hidden = true;
+    $("welcomeClose").hidden = !S;
+    $("welcomeGuest").open = !!S;
     openModal("welcomeOverlay");
   }
 
@@ -2387,7 +2510,6 @@
         if (left <= 0) {
           finishDotGame();
         } else {
-          $("minigameStatus").textContent = `🔴 Лови точку! Серия: ${dotStreak}`;
           $("minigameTimer").textContent = left.toFixed(1) + " с";
         }
       }
@@ -2417,7 +2539,7 @@
       }
 
       // Golden spawn scheduler
-      if (now >= nextGoldenAt) {
+      if (now >= nextGoldenAt && modalStack.length === 0) {
         const interval = (hasPerk(3) ? 38 : 55) + Math.random() * 25;
         nextGoldenAt = now + interval;
         spawnGolden();
@@ -2477,6 +2599,7 @@
         lastUiRefresh = t;
         checkAchievements();
         refreshHud();
+        if (!$("birthdayOverlay").hidden) renderCake();
         if (activeTab === "buildings") renderBuildings();
         else if (activeTab === "upgrades") renderUpgrades();
       }
@@ -2520,7 +2643,7 @@
     });
 
     $("sadBtn").addEventListener("click", activateSadFace);
-    $("dotBtn").addEventListener("click", startDotGame);
+    $("dotBtn").addEventListener("click", (e) => startDotGame(e.detail === 0));
     $("snackBtn").addEventListener("click", startSnackGame);
     $("snackResClose").addEventListener("click", () => { $("snackResultCard").hidden = true; });
     $("laserDot").addEventListener("pointerdown", (e) => {
@@ -2529,7 +2652,10 @@
       hitLaserDot();
     });
     $("laserDot").addEventListener("keydown", (e) => {
-      if (e.code === "Space" || e.key === "Enter") { e.preventDefault(); hitLaserDot(); }
+      if (e.code === "Space" || e.key === "Enter") {
+        e.preventDefault();
+        if (!e.repeat) hitLaserDot();
+      }
     });
     $("goldenBtn").addEventListener("pointerdown", (e) => {
       e.preventDefault();
@@ -2537,7 +2663,10 @@
       catchGolden();
     });
     $("goldenBtn").addEventListener("keydown", (e) => {
-      if (e.code === "Space" || e.key === "Enter") { e.preventDefault(); catchGolden(); }
+      if (e.code === "Space" || e.key === "Enter") {
+        e.preventDefault();
+        if (!e.repeat) catchGolden();
+      }
     });
 
     // Tabs
@@ -2574,11 +2703,12 @@
     $("footerGuideBtn").addEventListener("click", () => openModal("guideOverlay"));
     $("brandBtn").addEventListener("click", openPartyModal);
     $("openPartyBtn").addEventListener("click", openPartyModal);
+    $("printCertBtn").addEventListener("click", () => window.print());
     $("blowAllBtn").addEventListener("click", blowNextCandle);
     $("cakeCandles").querySelectorAll(".candle-btn").forEach((btn) => {
       btn.addEventListener("click", () => blowCandle(Number(btn.dataset.candle)));
     });
-    $("modalSaluteBtn").addEventListener("click", () => { launchConfetti(110); A.playGolden(); });
+    $("modalSaluteBtn").addEventListener("click", () => { launchConfetti(110, true); A.playGolden(); });
 
     $("wardrobeBtn").addEventListener("click", openWardrobeModal);
     $("talkBtn").addEventListener("click", () => openDialogue());
@@ -2599,8 +2729,10 @@
     $("secretViewClose").addEventListener("click", closeSecretVideo);
     $("secretView").addEventListener("click", (e) => { if (e.target === $("secretView")) closeSecretVideo(); });
     $("secretToPrestigeBtn").addEventListener("click", () => {
-      $("secretOverlay").hidden = true;
-      document.querySelector('[data-tab="prestige"]').click();
+      closeModal("secretOverlay");
+      const tab = document.querySelector('[data-tab="prestige"]');
+      tab.click();
+      tab.focus({ preventScroll: true });
     });
 
     $("prestigeBtn").addEventListener("click", openPrestigeModal);
@@ -2610,16 +2742,14 @@
     $("playerChip").addEventListener("click", () => { renderBoard(); openModal("boardOverlay"); });
     $("boardBtn").addEventListener("click", () => { renderBoard(); openModal("boardOverlay"); });
     $("boardSwitchNewBtn").addEventListener("click", () => {
-      $("boardOverlay").hidden = true;
       showWelcomeModal();
     });
     $("boardEditMeBtn").addEventListener("click", () => {
-      $("boardOverlay").hidden = true;
       $("epName").value = S.name || "";
       $("epPin").value = "";
       epAvatar = S.avatar || "🐱";
       buildAvatarPicker("epAvatarPicker", epAvatar, (a) => { epAvatar = a; });
-      $("editProfileOverlay").hidden = false;
+      openModal("editProfileOverlay");
     });
     $("editProfileForm").addEventListener("submit", (e) => {
       e.preventDefault();
@@ -2634,7 +2764,8 @@
       dirty = true;
       saveNow();
       refreshHud();
-      $("editProfileOverlay").hidden = true;
+      renderBoard();
+      closeModal("editProfileOverlay");
       toast("✅ Профиль обновлён");
     });
 
@@ -2695,13 +2826,12 @@
     $("quickMatveyBtn").addEventListener("click", () => {
       const existing = P.listAll().find((x) => window.isMatveyName(x.name));
       if (existing) {
-        attemptSwitchProfile(existing.id);
+        attemptSwitchProfile(existing.id, true);
         return;
       }
       const res = P.createProfile("Матвей", "🎂", "");
       if (res.ok) {
-        $("welcomeOverlay").hidden = true;
-        loadActiveProfileState();
+        enterProfile(true);
       }
     });
 
@@ -2712,14 +2842,12 @@
       if (!name) return;
       const res = P.createProfile(name, wAvatar, pin);
       if (res.ok) {
-        $("welcomeOverlay").hidden = true;
-        loadActiveProfileState();
+        enterProfile(window.isMatveyName(name));
         toast(`👋 Добро пожаловать, ${S.name}!`);
       } else if (res.error === "exists") {
         const loginRes = P.loginProfile(res.profile.id, pin);
         if (loginRes.ok) {
-          $("welcomeOverlay").hidden = true;
-          loadActiveProfileState();
+          enterProfile();
           toast(`👋 С возвращением, ${S.name}!`);
         } else {
           $("wError").textContent = "Профиль с таким именем уже есть — введи правильный пароль или выбери другое имя.";
@@ -2736,11 +2864,9 @@
       dirty = false;
       const res = P.loginProfile(pendingLoginId, $("pinCheckInput").value);
       if (res.ok) {
-        $("pinOverlay").hidden = true;
-        $("boardOverlay").hidden = true;
-        $("welcomeOverlay").hidden = true;
         pendingLoginId = null;
-        loadActiveProfileState();
+        enterProfile(pendingBirthdayReveal);
+        pendingBirthdayReveal = false;
         toast(`👋 С возвращением, ${S.name}!`);
       } else {
         $("pinCheckErr").hidden = false;
@@ -2765,25 +2891,45 @@
 
     // PiP / Popup mode
     let pipWin = null;
-    $("pinBtn").addEventListener("click", async () => {
-      if (pipWin) { pipWin.close(); pipWin = null; $("pinBtn").classList.remove("active"); $("pinBtn").setAttribute("aria-pressed", "false"); return; }
+    let popupWatch = 0;
+    const pinBtn = $("pinBtn");
+    function setMiniWindow(win) {
+      clearInterval(popupWatch);
+      pipWin = win;
+      pinBtn.classList.toggle("active", !!win);
+      pinBtn.setAttribute("aria-pressed", String(!!win));
+    }
+
+    pinBtn.addEventListener("click", async () => {
+      if (pipWin && !pipWin.closed) {
+        pipWin.close();
+        setMiniWindow(null);
+        return;
+      }
       const url = new URL(location.href);
       url.searchParams.set("popup", "1");
       if ("documentPictureInPicture" in window) {
         try {
-          pipWin = await documentPictureInPicture.requestWindow({ width: 370, height: 610 });
-          const fr = pipWin.document.createElement("iframe");
+          const win = await documentPictureInPicture.requestWindow({ width: 370, height: 610 });
+          const fr = win.document.createElement("iframe");
           fr.src = url.toString();
           fr.style.cssText = "border:0;width:100%;height:100%;display:block;";
-          pipWin.document.body.style.margin = "0";
-          pipWin.document.body.appendChild(fr);
-          pipWin.addEventListener("pagehide", () => { pipWin = null; $("pinBtn").classList.remove("active"); $("pinBtn").setAttribute("aria-pressed", "false"); });
-          $("pinBtn").classList.add("active");
-          $("pinBtn").setAttribute("aria-pressed", "true");
+          win.document.body.style.margin = "0";
+          win.document.body.appendChild(fr);
+          setMiniWindow(win);
+          win.addEventListener("pagehide", () => {
+            if (pipWin === win) setMiniWindow(null);
+          }, { once: true });
           return;
         } catch {}
       }
-      window.open(url.toString(), "perchik_popup", "width=380,height=630");
+      const win = window.open(url.toString(), "perchik_popup", "width=380,height=630");
+      setMiniWindow(win);
+      if (win) {
+        popupWatch = setInterval(() => {
+          if (win.closed) setMiniWindow(null);
+        }, 500);
+      }
     });
 
     $("closePopupBtn").addEventListener("click", () => {
@@ -2791,34 +2937,30 @@
       window.close();
     });
 
-    // Keyboard Shortcuts + Modal Focus Trap
+    // Keyboard shortcuts and focus cycling in the active dialog.
     window.addEventListener("keydown", (e) => {
-      if (e.key === "Tab") {
-        const openId = ["secretView", "pinOverlay", "quizOverlay", "dialogueOverlay", "prestigeOverlay", "editProfileOverlay", "boardOverlay", "secretOverlay", "albumOverlay", "wardrobeOverlay", "birthdayOverlay", "guideOverlay", "welcomeOverlay"].find((id) => !$(id).hidden);
-        if (openId) {
-          const focusables = [...$(openId).querySelectorAll("button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex='-1'])")];
-          if (focusables.length) {
-            const first = focusables[0], last = focusables[focusables.length - 1];
-            if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-            else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      const overlay = modalStack.at(-1)?.overlay;
+      if (overlay) {
+        if (e.key === "Escape" && !e.repeat) {
+          if (overlay.id === "welcomeOverlay" && !S) return;
+          e.preventDefault();
+          if (overlay.id === "secretView") closeSecretVideo();
+          else if (overlay.id === "dialogueOverlay") closeDialogue();
+          else closeModal(overlay.id);
+        }
+        if (e.key === "Tab") {
+          const stops = modalTabStops(overlay);
+          const index = stops.indexOf(document.activeElement);
+          if (!stops.length || index === -1 || (e.shiftKey ? index === 0 : index === stops.length - 1)) {
+            e.preventDefault();
+            const target = e.shiftKey ? stops.at(-1) : stops[0];
+            if (target) target.focus();
+            else focusModal(overlay);
           }
-          return;
-        }
-      }
-      if (e.repeat) return;
-      if (e.target && e.target.matches("input, textarea, select")) return;
-
-      if (e.key === "Escape") {
-        if (!$("secretView").hidden) { closeSecretVideo(); return; }
-        for (const id of ["pinOverlay", "quizOverlay", "dialogueOverlay", "prestigeOverlay", "editProfileOverlay", "boardOverlay", "secretOverlay", "albumOverlay", "wardrobeOverlay", "birthdayOverlay", "guideOverlay"]) {
-          if (!$(id).hidden) { closeModal(id); return; }
         }
         return;
       }
-
-      if (["welcomeOverlay", "quizOverlay", "dialogueOverlay", "guideOverlay", "birthdayOverlay", "albumOverlay", "wardrobeOverlay", "secretOverlay", "secretView", "boardOverlay", "editProfileOverlay", "prestigeOverlay", "pinOverlay"].some((id) => !$(id).hidden)) {
-        return;
-      }
+      if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.target.matches("input, textarea, select, [contenteditable]")) return;
 
       if (e.code === "Space") {
         if (e.target && e.target.closest("button, a")) return;
@@ -2829,7 +2971,10 @@
         activateSadFace();
       } else if (e.code === "KeyD" || e.key.toLowerCase() === "в") {
         e.preventDefault();
-        startDotGame();
+        startDotGame(true);
+      } else if (e.code === "KeyE" && !$("goldenBtn").hidden) {
+        e.preventDefault();
+        catchGolden();
       } else if (e.code === "KeyF" || e.key.toLowerCase() === "а") {
         e.preventDefault();
         startSnackGame();
