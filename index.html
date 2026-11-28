@@ -62,8 +62,10 @@
         <section class="card stage" id="stage" aria-label="Сцена Перчика">
           <div class="stage-meta">
             <span class="chip chip-mood" id="moodChip">👀 Наблюдает</span>
+            <span class="chip chip-age" id="ageChip" title="Возраст Перчика в текущем забеге (сбрасывается при Новой жизни)">🍼 Котёнок · 1/5</span>
             <button class="chip chip-wardrobe" id="wardrobeBtn" type="button" title="Нарядить Перчика и выбрать комнату">👒 Образ</button>
             <button class="chip chip-talk" id="talkBtn" type="button" title="Поболтать с Перчиком — сценка с выбором ответа (T)">💬 Поболтать</button>
+            <button class="chip chip-quiz" id="quizBtn" type="button" title="Задачки 3 класса и энциклопедия: математика, мир, русский и логика (Q)">🧠 Задачка</button>
             <span class="chip chip-buff" id="buffChip" hidden>⚡ Бафф</span>
           </div>
 
@@ -152,7 +154,7 @@
           </div>
 
           <div class="ctrl-hint" id="ctrlHint">
-            Пробел / клик — гладить · S — мина · D — точка · F — дозор · T — поболтать · 1-4 — вкладки
+            Пробел / клик — гладить · S — мина · D — точка · F — дозор · T — поболтать · Q — задачка · 1-4 — вкладки
           </div>
         </section>
 
@@ -603,6 +605,27 @@
       <div class="modal-foot">
         <button class="btn-outline" id="dlgNextBtn" type="button">🔄 Другая тема</button>
         <button class="btn-primary" data-close="dialogueOverlay" type="button">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 13: GRADE 3 SMART QUIZ (Math, World, Russian, Logic) -->
+  <div class="modal-backdrop" id="quizOverlay" hidden>
+    <div class="modal-card quiz-modal" role="dialog" aria-modal="true" aria-label="Умная задачка 3 класс">
+      <div class="modal-head">
+        <h2>🧠 Задачка от Перчика <span class="badge-count" id="quizSolvedBadge">Решено: 0</span></h2>
+        <button class="modal-close" data-close="quizOverlay" type="button" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="quiz-top-meta">
+        <span class="dlg-tag" id="quizCatTag">🔢 Математика 3 класс</span>
+        <span class="whim-streak" id="quizStreakBadge">Серия: 0</span>
+      </div>
+      <p class="quiz-question" id="quizQuestion"></p>
+      <div class="quiz-opts-grid" id="quizOpts"></div>
+      <div class="dlg-result" id="quizResult" hidden></div>
+      <div class="modal-foot">
+        <button class="btn-outline" id="quizNextBtn" type="button">➡️ Следующая задачка</button>
+        <button class="btn-primary" data-close="quizOverlay" type="button">Закрыть</button>
       </div>
     </div>
   </div>

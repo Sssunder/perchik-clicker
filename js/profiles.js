@@ -127,6 +127,8 @@
       dotBestStreak: 0,
       snackCaught: 0,
       snackBestCombo: 0,
+      quizSolved: 0,
+      quizStreak: 0,
       photo: null,
       accessory: isMatveyName(name) ? "crown" : "partyhat",
       unlockedAcc: isMatveyName(name) ? ["none", "partyhat", "crown"] : ["none", "partyhat"],
@@ -323,6 +325,8 @@
         out.dotBestStreak = Math.floor(clampNum(parsed.dotBestStreak, 1e4));
         out.snackCaught = Math.floor(clampNum(parsed.snackCaught, 1e7));
         out.snackBestCombo = Math.floor(clampNum(parsed.snackBestCombo, 1e4));
+        out.quizSolved = Math.floor(clampNum(parsed.quizSolved, 1e6));
+        out.quizStreak = Math.floor(clampNum(parsed.quizStreak, 1e4));
         out.lastCpsSnapshot = clampNum(parsed.lastCpsSnapshot);
         out.sound = parsed.sound !== false;
         out.theme = ["auto", "light", "dark"].includes(parsed.theme) ? parsed.theme : "auto";

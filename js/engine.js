@@ -65,6 +65,13 @@
   let dlgReadyAt = performance.now() / 1000 + 12;
   let dlgCooldownUntil = 0;
 
+  // Perchik Growth & Grade-3 Quiz (Round 11 update)
+  let lastAgeIdx = -1;
+  let currentQuiz = null;
+  let quizAnswered = false;
+  let quizRewardCdUntil = 0;
+  let usedQuizIdxs = new Set();
+
   // Spring animation for cat
   const squash = { v: 0, vel: 0 };
   function stepSpring(s, dt) {
@@ -1183,7 +1190,8 @@
       { v: String(S.sadUsed), l: "Грустных мин" },
       { v: String(S.dotBestStreak), l: "Макс. серия точки" },
       { v: String(S.snackCaught || 0), l: "Вкусняшек в дозоре" },
-      { v: String(S.snackBestCombo || 0), l: "Макс. комбо дозора" }
+      { v: String(S.snackBestCombo || 0), l: "Макс. комбо дозора" },
+      { v: String(S.quizSolved || 0), l: "Решено задачек" }
     ];
     const sg = $("statsGrid");
     sg.innerHTML = "";
@@ -1291,6 +1299,7 @@
     $("playerChip").classList.toggle("is-hero", isHero);
     $("bdayCrown").hidden = !isHero;
     renderStageLook();
+    syncGrowthState(true);
     const gifts = D.partyGifts || [];
     const openedG = Array.isArray(S.openedGifts) ? S.openedGifts : [];
     const readyG = gifts.some((g) => S.totalPets >= g.th && !openedG.includes(g.id));
@@ -1538,6 +1547,7 @@
     res.textContent = `${opt.reply} (${fxLabel})`;
     res.hidden = false;
     $("dlgProgressCount").textContent = `${S.seenDialogues.length}/${D.dialogues.length}`;
+    $("dlgNextBtn").focus();
     say(opt.reply);
     A.playPurr();
     checkAchievements();
@@ -1551,6 +1561,199 @@
     activeDlg = null;
     dlgResolved = false;
     updateTalkBtn(performance.now() / 1000);
+  }
+
+  // Perchik Growth (matures within run, turns back into kitten on Prestige)
+  function currentGrowthStage() {
+    const stages = D.growthStages || [];
+    if (!stages.length) return { idx: 0, st: { ico: "🍼", name: "Котёнок", age: "2 мес.", scale: 0.85, cls: "age-1", msg: "" } };
+    const lives = Math.min(8, S?.lives || 0);
+    const req = D.prestigeThresholds[lives] || 16000;
+    const run = S?.runPets || 0;
+    let idx = 0;
+    for (let i = 0; i < stages.length; i++) {
+      if (run >= req * stages[i].ratio) idx = i;
+    }
+    return { idx, st: stages[idx] };
+  }
+
+  function syncGrowthState(announce = true) {
+    if (!S || !D.growthStages) return;
+    const { idx, st } = currentGrowthStage();
+    const wrap = $("catWrap");
+    for (const s of D.growthStages) wrap.classList.toggle(s.cls, s.cls === st.cls);
+
+    const chip = $("ageChip");
+    if (chip) {
+      chip.textContent = `${st.ico} ${st.name} (${st.age}) · ${idx + 1}/${D.growthStages.length}`;
+      chip.classList.toggle("age-5", st.cls === "age-5");
+    }
+
+    if (announce && lastAgeIdx >= 0 && idx > lastAgeIdx) {
+      A.playGiftOpen();
+      launchConfetti(50);
+      toast(`${st.ico} Перчик подрос: ${st.name}!`);
+      say(st.msg);
+    }
+    lastAgeIdx = idx;
+  }
+
+  // Grade-3 Smart Quiz (Math generator + World, Russian, Logic/Encyclopedia)
+  function uniqueDistractors(correct, spread) {
+    const set = new Set([correct]);
+    while (set.size < 4) {
+      const delta = Math.max(1, Math.round((Math.random() - 0.5) * spread * 2));
+      const cand = Math.max(1, correct + (Math.random() < 0.5 ? delta : -delta));
+      if (cand !== correct) set.add(cand);
+    }
+    const arr = [...set];
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return { opts: arr.map(String), ans: arr.indexOf(String(correct)) };
+  }
+
+  function makeMathQuizItem() {
+    const mode = Math.floor(Math.random() * 4);
+    if (mode === 0) {
+      const a = 4 + Math.floor(Math.random() * 6);
+      const b = 6 + Math.floor(Math.random() * 4);
+      const ans = a * b;
+      const d = uniqueDistractors(ans, 12);
+      return {
+        cat: "🔢 Математика (3 класс)",
+        q: `Перчик поймал ${a} короб. по ${b} вкусняшек в каждой. Сколько всего вкусняшек?`,
+        opts: d.opts, ans: d.ans,
+        exp: `${a} × ${b} = ${ans}!`
+      };
+    }
+    if (mode === 1) {
+      const b = 4 + Math.floor(Math.random() * 6);
+      const q = 4 + Math.floor(Math.random() * 6);
+      const a = b * q;
+      const d = uniqueDistractors(q, 5);
+      return {
+        cat: "🔢 Математика (3 класс)",
+        q: `Реши пример: ${a} : ${b} = ?`,
+        opts: d.opts, ans: d.ans,
+        exp: `${a} : ${b} = ${q}, потому что ${b} × ${q} = ${a}!`
+      };
+    }
+    if (mode === 2) {
+      const w = 4 + Math.floor(Math.random() * 5);
+      const h = 3 + Math.floor(Math.random() * 6);
+      const ans = 2 * (w + h);
+      const d = uniqueDistractors(ans, 8);
+      return {
+        cat: "🔢 Математика (3 класс)",
+        q: `Коврик Перчика — прямоугольник со сторонами ${w} см и ${h} см. Найди его периметр!`,
+        opts: d.opts.map((x) => x + " см"), ans: d.ans,
+        exp: `Периметр = (${w} + ${h}) × 2 = ${ans} см!`
+      };
+    }
+    const a = 12 + Math.floor(Math.random() * 25);
+    const b = 3 + Math.floor(Math.random() * 7);
+    const c = 2 + Math.floor(Math.random() * 6);
+    const ans = a + b * c;
+    const d = uniqueDistractors(ans, 14);
+    return {
+      cat: "🔢 Математика (3 класс)",
+      q: `Не забудь про порядок действий! Сколько будет: ${a} + ${b} × ${c} ?`,
+      opts: d.opts, ans: d.ans,
+      exp: `Сначала умножение (${b} × ${c} = ${b * c}), затем сложение (${a} + ${b * c} = ${ans})!`
+    };
+  }
+
+  function pickQuizItem() {
+    const bank = D.quizBank || [];
+    if (!bank.length || Math.random() < 0.34) return makeMathQuizItem();
+    if (usedQuizIdxs.size >= bank.length) usedQuizIdxs.clear();
+    const avail = [];
+    for (let i = 0; i < bank.length; i++) if (!usedQuizIdxs.has(i)) avail.push(i);
+    const idx = avail[Math.floor(Math.random() * avail.length)];
+    usedQuizIdxs.add(idx);
+    return bank[idx];
+  }
+
+  function openQuizModal() {
+    if (!S) return;
+    currentQuiz = pickQuizItem();
+    quizAnswered = false;
+
+    $("quizSolvedBadge").textContent = `Решено: ${S.quizSolved || 0}`;
+    $("quizStreakBadge").textContent = `Серия: ${S.quizStreak || 0}`;
+    $("quizCatTag").textContent = currentQuiz.cat;
+    $("quizQuestion").textContent = currentQuiz.q;
+
+    const res = $("quizResult");
+    res.hidden = true;
+    res.classList.remove("is-wrong");
+    res.textContent = "";
+
+    const optsEl = $("quizOpts");
+    optsEl.innerHTML = "";
+    currentQuiz.opts.forEach((txt, i) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "quiz-opt-btn";
+      btn.textContent = txt;
+      btn.addEventListener("click", () => answerQuiz(i, btn));
+      optsEl.appendChild(btn);
+    });
+
+    openModal("quizOverlay");
+    A.playTalk();
+  }
+
+  function answerQuiz(idx, btnEl) {
+    if (!S || !currentQuiz || quizAnswered) return;
+    quizAnswered = true;
+    const now = performance.now() / 1000;
+    const btns = [...$("quizOpts").querySelectorAll(".quiz-opt-btn")];
+    btns.forEach((b, i) => {
+      b.disabled = true;
+      if (i === currentQuiz.ans) b.classList.add("is-right");
+    });
+
+    const res = $("quizResult");
+    res.hidden = false;
+    if (idx === currentQuiz.ans) {
+      S.quizSolved = (S.quizSolved || 0) + 1;
+      S.quizStreak = (S.quizStreak || 0) + 1;
+      res.classList.remove("is-wrong");
+
+      let bonusTxt = "";
+      if (now >= quizRewardCdUntil) {
+        quizRewardCdUntil = now + 18;
+        const gain = Math.max(40, Math.round((rawPassiveCps() * 18 + clickPowerBase() * 14) * (1 + Math.min(1, S.quizStreak * 0.1))));
+        addPets(gain, false);
+        buff = { type: "frenzy", mult: 2.5, until: now + 16, label: "🧠 Умник ×2.5" };
+        bonusTxt = ` +${fmt(gain)} 🐾 и бафф ×2.5!`;
+      } else {
+        const small = Math.max(10, Math.round(clickPowerBase() * 4));
+        addPets(small, false);
+        bonusTxt = ` +${fmt(small)} 🐾`;
+      }
+      A.playGiftOpen();
+      say("Мрр-браво! Настоящий умник!");
+      res.textContent = `✅ Верно! ${currentQuiz.exp}${bonusTxt}`;
+    } else {
+      btnEl.classList.add("is-wrong");
+      S.quizStreak = 0;
+      res.classList.add("is-wrong");
+      A.playBonk();
+      say("Ничего страшного, Перчик тоже сначала не всё знал!");
+      res.textContent = `💡 Ответ: «${currentQuiz.opts[currentQuiz.ans]}». ${currentQuiz.exp}`;
+    }
+
+    $("quizSolvedBadge").textContent = `Решено: ${S.quizSolved || 0}`;
+    $("quizStreakBadge").textContent = `Серия: ${S.quizStreak || 0}`;
+    $("quizNextBtn").focus();
+    checkAchievements();
+    refreshHud();
+    dirty = true;
+    queueSave();
   }
 
   // Birthday Cake & 5 Party Gifts (Round 4 + Round 7 per-candle progression fix)
@@ -1739,10 +1942,12 @@
     sadCooldownUntil = 0;
     dotCooldownUntil = 0;
     snackCooldownUntil = 0;
+    lastAgeIdx = 0;
 
     $("prestigeOverlay").hidden = true;
     A.play("levelup", 0.85);
     launchConfetti(100);
+    syncGrowthState(false);
     checkAchievements();
     renderAllTabs();
     refreshHud();
@@ -1750,7 +1955,7 @@
     saveNow();
 
     const sec = D.secrets[S.lives - 1];
-    say(`👑 Жизнь №${S.lives}! Секретное видео «${sec.t}» открыто в 🎬!`);
+    say(`👑 Жизнь №${S.lives}! Перчик снова стал маленьким котёнком 🍼, а секрет «${sec.t}» открыт!`);
     openSecretOverlay();
     openSecretVideo(S.lives - 1);
   }
@@ -2001,6 +2206,9 @@
     S.lastCandleAt = Math.max(0, Number(S.lastCandleAt) || 0);
     S.snackCaught = Math.max(0, Math.floor(Number(S.snackCaught) || 0));
     S.snackBestCombo = Math.max(0, Math.floor(Number(S.snackBestCombo) || 0));
+    S.quizSolved = Math.max(0, Math.floor(Number(S.quizSolved) || 0));
+    S.quizStreak = Math.max(0, Math.floor(Number(S.quizStreak) || 0));
+    lastAgeIdx = -1;
     S.lives = Math.min(9, Math.max(0, Math.floor(Number(S.lives) || 0)));
     S.pets = Math.max(0, Number(S.pets) || 0);
     S.totalPets = Math.max(S.pets, Number(S.totalPets) || 0);
@@ -2285,6 +2493,7 @@
   function wireEvents() {
     $("catWrap").addEventListener("pointerdown", (e) => {
       e.preventDefault();
+      $("catWrap").focus({ preventScroll: true });
       isHoldingCat = true;
       petCat(e.clientX, e.clientY, false);
     });
@@ -2375,6 +2584,8 @@
     $("talkBtn").addEventListener("click", () => openDialogue());
     $("dlgNextBtn").addEventListener("click", () => openDialogue());
     $("dlgCloseBtn").addEventListener("click", closeDialogue);
+    $("quizBtn").addEventListener("click", openQuizModal);
+    $("quizNextBtn").addEventListener("click", openQuizModal);
     $("photoGoalBtn").addEventListener("click", openAlbumOverlay);
     $("poseQuickBtn").addEventListener("click", openAlbumOverlay);
     $("albumAutoBtn").addEventListener("click", () => {
@@ -2583,7 +2794,7 @@
     // Keyboard Shortcuts + Modal Focus Trap
     window.addEventListener("keydown", (e) => {
       if (e.key === "Tab") {
-        const openId = ["secretView", "pinOverlay", "dialogueOverlay", "prestigeOverlay", "editProfileOverlay", "boardOverlay", "secretOverlay", "albumOverlay", "wardrobeOverlay", "birthdayOverlay", "guideOverlay", "welcomeOverlay"].find((id) => !$(id).hidden);
+        const openId = ["secretView", "pinOverlay", "quizOverlay", "dialogueOverlay", "prestigeOverlay", "editProfileOverlay", "boardOverlay", "secretOverlay", "albumOverlay", "wardrobeOverlay", "birthdayOverlay", "guideOverlay", "welcomeOverlay"].find((id) => !$(id).hidden);
         if (openId) {
           const focusables = [...$(openId).querySelectorAll("button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex='-1'])")];
           if (focusables.length) {
@@ -2599,13 +2810,13 @@
 
       if (e.key === "Escape") {
         if (!$("secretView").hidden) { closeSecretVideo(); return; }
-        for (const id of ["pinOverlay", "dialogueOverlay", "prestigeOverlay", "editProfileOverlay", "boardOverlay", "secretOverlay", "albumOverlay", "wardrobeOverlay", "birthdayOverlay", "guideOverlay"]) {
+        for (const id of ["pinOverlay", "quizOverlay", "dialogueOverlay", "prestigeOverlay", "editProfileOverlay", "boardOverlay", "secretOverlay", "albumOverlay", "wardrobeOverlay", "birthdayOverlay", "guideOverlay"]) {
           if (!$(id).hidden) { closeModal(id); return; }
         }
         return;
       }
 
-      if (["welcomeOverlay", "dialogueOverlay", "guideOverlay", "birthdayOverlay", "albumOverlay", "wardrobeOverlay", "secretOverlay", "secretView", "boardOverlay", "editProfileOverlay", "prestigeOverlay", "pinOverlay"].some((id) => !$(id).hidden)) {
+      if (["welcomeOverlay", "quizOverlay", "dialogueOverlay", "guideOverlay", "birthdayOverlay", "albumOverlay", "wardrobeOverlay", "secretOverlay", "secretView", "boardOverlay", "editProfileOverlay", "prestigeOverlay", "pinOverlay"].some((id) => !$(id).hidden)) {
         return;
       }
 
@@ -2625,6 +2836,9 @@
       } else if (e.code === "KeyT" || e.key.toLowerCase() === "е") {
         e.preventDefault();
         openDialogue();
+      } else if (e.code === "KeyQ" || e.key.toLowerCase() === "й") {
+        e.preventDefault();
+        openQuizModal();
       } else if (e.code === "KeyG" || e.key.toLowerCase() === "п") {
         e.preventDefault();
         openModal("guideOverlay");
